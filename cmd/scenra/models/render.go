@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"image"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,7 +22,7 @@ import (
 )
 
 const (
-	// defaultRenderWait is how long RenderModel waits for an in-flight full build before telling the caller it is still building in the background, keeping MCP calls well under typical 30-second client timeouts.
+	// defaultRenderWait gives MCP callers time to receive a pending reply before their own timeout.
 	defaultRenderWait = 25 * time.Second
 	// maxBuildDuration bounds a detached full-quality background build so it cannot run forever.
 	maxBuildDuration = 5 * time.Minute
@@ -227,6 +228,14 @@ func (k *Kiln) RenderModel(ctx context.Context, path string, opts scenraview.Mod
 		return scenraview.ModelRenderResult{Diagnostics: diags}, nil
 	}
 
+	opts.Views = views
+	if runtime.GOOS == "windows" {
+		return k.awaitModelPreview(ctx, timer.C, job, opts, diags)
+	}
+	return k.drawModel(ctx, job, opts, diags)
+}
+
+func (k *Kiln) drawModel(ctx context.Context, job *buildJob, opts scenraview.ModelRenderOptions, diags []scenraview.ModelProblem) (scenraview.ModelRenderResult, error) {
 	select {
 	case k.turn <- struct{}{}:
 		defer func() { <-k.turn }()
@@ -234,15 +243,9 @@ func (k *Kiln) RenderModel(ctx context.Context, path string, opts scenraview.Mod
 		return scenraview.ModelRenderResult{}, ctx.Err()
 	}
 
-	img, summary, animDiags, err := renderModelViews(job, views, opts)
+	img, summary, animDiags, err := renderModelViews(job, opts.Views, opts)
 	diags = append(diags, animDiags...)
-	if err != nil {
-		return scenraview.ModelRenderResult{Summary: summary, Diagnostics: diags}, err
-	}
-	if img == nil {
-		return scenraview.ModelRenderResult{Summary: summary, Diagnostics: diags}, nil
-	}
-	return scenraview.ModelRenderResult{Image: img, Summary: summary, Diagnostics: diags}, nil
+	return scenraview.ModelRenderResult{Image: img, Summary: summary, Diagnostics: diags}, err
 }
 
 func summarizeScene(sc *kiln.Scene, kind kiln.AssetKind) *scenraview.ModelSummary {

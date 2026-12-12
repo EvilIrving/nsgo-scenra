@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"errors"
 	"image"
 	"os"
 	"path/filepath"
@@ -281,6 +282,7 @@ func TestRenderModelDrawsSheetSingleAngleAndPendingBuilds(t *testing.T) {
 	k := New(t.TempDir())
 
 	// Default 6-view turnaround sheet (3x2 grid of 256px tiles) with summary metrics.
+	k.renderWait = 3 * time.Minute
 	sheet, err := k.RenderModel(t.Context(), cadPath, scenraview.ModelRenderOptions{Size: 256})
 	if err != nil || sheet.Pending || sheet.Image == nil {
 		t.Fatalf("default sheet render failed: pending=%v img=%v err=%v diags=%+v", sheet.Pending, sheet.Image != nil, err, sheet.Diagnostics)
@@ -339,6 +341,38 @@ func TestRenderModelDrawsSheetSingleAngleAndPendingBuilds(t *testing.T) {
 	badRes, err := k.RenderModel(t.Context(), badPath, scenraview.ModelRenderOptions{Size: 160})
 	if err != nil || badRes.Image != nil || len(badRes.Diagnostics) == 0 {
 		t.Fatalf("bad source render = err:%v img:%v diags:%+v", err, badRes.Image != nil, badRes.Diagnostics)
+	}
+}
+
+func TestPendingModelPreviewKeepsTheRenderForARetry(t *testing.T) {
+	var previews modelPreviews
+	key := modelPreviewKey{build: &buildJob{}, options: "iso"}
+	blocked, release := context.WithCancel(t.Context())
+	defer release()
+	want := image.NewRGBA(image.Rect(0, 0, 144, 144))
+	draw := func(ctx context.Context) (scenraview.ModelRenderResult, error, map[string]stamp) {
+		select {
+		case <-blocked.Done():
+			return scenraview.ModelRenderResult{Image: want}, nil, nil
+		case <-ctx.Done():
+			return scenraview.ModelRenderResult{}, ctx.Err(), nil
+		}
+	}
+	deadline := make(chan time.Time)
+	close(deadline)
+	pending, err := previews.await(t.Context(), deadline, key, draw)
+	if err != nil || !pending.Pending {
+		t.Fatalf("busy renderer = pending:%v err:%v", pending.Pending, err)
+	}
+	release()
+	unexpected := func(context.Context) (scenraview.ModelRenderResult, error, map[string]stamp) {
+		return scenraview.ModelRenderResult{}, errors.New("retry started another render"), nil
+	}
+	timer := time.NewTimer(5 * time.Second)
+	defer timer.Stop()
+	finished, err := previews.await(t.Context(), timer.C, key, unexpected)
+	if err != nil || finished.Pending || finished.Image != want {
+		t.Fatalf("render retry = pending:%v err:%v", finished.Pending, err)
 	}
 }
 

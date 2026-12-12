@@ -133,7 +133,7 @@ type ModelSummary struct {
 type ModelRenderResult struct {
 	// Image is the rendered single view or labelled multi-view sheet, nil when Pending is true or building failed.
 	Image *image.RGBA
-	// Pending says the full-quality model is still building in the background, so the caller should tell the agent to ask again shortly instead of failing.
+	// Pending says the full-quality image is still in progress in the background, so the caller should tell the agent to ask again shortly instead of failing.
 	Pending bool
 	// Summary holds structural metrics of the built model when available.
 	Summary *ModelSummary

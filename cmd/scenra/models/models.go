@@ -37,6 +37,7 @@ type Kiln struct {
 	kept      *pictures
 	checks    *checkCache
 	builds    *buildCache
+	previews  modelPreviews
 	// renderWait overrides defaultRenderWait and buildFull overrides kiln.Build in tests.
 	renderWait time.Duration
 	buildFull  func(context.Context, string, kiln.BuildOptions) (*kiln.BuildResult, error)
