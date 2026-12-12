@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -494,13 +495,22 @@ func TestRestoredTabsKeepTheRecentOrder(t *testing.T) {
 	}
 }
 
+// droppedFileURL formats the absolute path as a native drop would.
+func droppedFileURL(path string) string {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	return (&url.URL{Scheme: "file", Path: path}).String()
+}
+
 // TestAnotherFileDroppedOnTheHomePageOpensNothing refuses a file other than a Scenra file rather than opening the folder it is in.
 func TestAnotherFileDroppedOnTheHomePageOpensNothing(t *testing.T) {
 	app := startApp(t)
 	a := folder(t, "alpha")
 	notes := filepath.Join(a, "notes.txt")
 	os.WriteFile(notes, []byte("notes"), 0o644)
-	app.DropFiles("id:home-drop", (&url.URL{Scheme: "file", Path: filepath.ToSlash(notes)}).String())
+	app.DropFiles("id:home-drop", droppedFileURL(notes))
 	app.WaitFor("text:“notes.txt” is not a folder or Scenra file", time.Second)
 	app.DropFiles("id:home-drop", "https://example.com/notes.txt")
 	app.WaitFor("text:Only files on this computer can be opened", time.Second)
@@ -513,7 +523,7 @@ func TestAnotherFileDroppedOnTheHomePageOpensNothing(t *testing.T) {
 func TestAFolderDroppedOnTheHomePageOpens(t *testing.T) {
 	app := startApp(t)
 	a := folder(t, "alpha")
-	app.DropFiles("id:home-drop", (&url.URL{Scheme: "file", Path: filepath.ToSlash(a)}).String())
+	app.DropFiles("id:home-drop", droppedFileURL(a))
 	app.WaitFor("id:files >> label:home", 5*time.Second)
 	if names := tabNames(app); !slices.Equal(names, []string{"alpha"}) {
 		t.Fatalf("tabs = %v", names)

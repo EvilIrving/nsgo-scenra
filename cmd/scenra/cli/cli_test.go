@@ -162,7 +162,8 @@ func TestTheCommandsCallTheApp(t *testing.T) {
 	}
 	// An image goes where -o says, and the app's copy goes.
 	out := filepath.Join(t.TempDir(), "out.png")
-	if code, text, _ := runCLI("image", "home.scenra", "-o", out, "--json"); code != ExitOK || !strings.Contains(text, `"path": "`+out+`"`) {
+	var image struct{ Path string }
+	if code, text, _ := runCLI("image", "home.scenra", "-o", out, "--json"); code != ExitOK || json.Unmarshal([]byte(text), &image) != nil || image.Path != out {
 		t.Fatalf("image = %d %q", code, text)
 	}
 	if data, _ := os.ReadFile(out); string(data) != "png" {
@@ -295,6 +296,7 @@ func TestOpenAndHome(t *testing.T) {
 
 func TestCommandsStartTheApp(t *testing.T) {
 	sessionsIn(t)
+	folder := filepath.Join(t.TempDir(), "alpha")
 	old := launchWait
 	t.Cleanup(func() { launchWait = old })
 	var focused []bool
@@ -305,20 +307,21 @@ func TestCommandsStartTheApp(t *testing.T) {
 		go func() {
 			time.Sleep(300 * time.Millisecond)
 			started <- app(t, func(context.Context, string, json.RawMessage) (string, bool) {
-				return `{"id":"1a2b3c4d","folder":"/p/alpha","shown":true}`, false
+				tab, _ := json.Marshal(Tab{ID: "1a2b3c4d", Folder: folder, Shown: true})
+				return string(tab), false
 			})
 		}()
 		return nil
 	}
-	if code, out, errOut := runCLI("open", "/p/alpha"); code != ExitOK || !strings.Contains(out, "1a2b3c4d") {
+	if code, out, errOut := runCLI("open", folder); code != ExitOK || !strings.Contains(out, "1a2b3c4d") {
 		t.Fatalf("open of no app = %d %q %q", code, out, errOut)
 	}
 	calls := <-started
-	if len(*calls) != 1 || (*calls)[0]["path"] != "/p/alpha" {
+	if len(*calls) != 1 || (*calls)[0]["path"] != folder {
 		t.Fatalf("the app started was called with %v", *calls)
 	}
 	// It runs now, so nothing starts again; only open starts it in front.
-	if code, _, _ := runCLI("open", "--no-focus", "/p/alpha"); code != ExitOK || len(focused) != 1 || !focused[0] {
+	if code, _, _ := runCLI("open", "--no-focus", folder); code != ExitOK || len(focused) != 1 || !focused[0] {
 		t.Fatalf("started %v", focused)
 	}
 

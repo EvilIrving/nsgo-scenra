@@ -3,12 +3,14 @@ package scenraview
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -18,6 +20,20 @@ import (
 
 	"github.com/oneo-me/nsgo-scenra/flowfile"
 )
+
+func controlSymlink(t *testing.T, target, link string) bool {
+	t.Helper()
+	err := os.Symlink(target, link)
+	const privilegeNotHeld = syscall.Errno(1314)
+	if runtime.GOOS == "windows" && errors.Is(err, privilegeNotHeld) {
+		t.Log("Skipping symlink assertions because Windows denied symbolic link creation")
+		return false
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return true
+}
 
 // await is what f returns, run on another goroutine while app runs.
 func await[T any](app *nsgotest.App, f func() T) T {
@@ -43,10 +59,6 @@ func TestControlNamesTheTab(t *testing.T) {
 	t.Cleanup(func() { srv.Close() })
 	outer := folderOfFiles(t, map[string]string{"home.scenra": "design\ntext \"Outer\"\n", "inner/home.scenra": "design\ntext \"Inner\"\n"})
 	inner := filepath.Join(outer, "inner")
-	link := filepath.Join(t.TempDir(), "link")
-	if err := os.Symlink(outer, link); err != nil {
-		t.Fatal(err)
-	}
 	var a, b *Editor
 	var ctl *Control
 	var handled []string
@@ -86,19 +98,27 @@ func TestControlNamesTheTab(t *testing.T) {
 		return r.text, r.failed
 	}
 	opened := func(dir string) string { return "The open folder is " + dir + ";" }
-	for _, c := range []struct {
+	type viewCase struct {
 		args map[string]any
 		want string
-	}{
+	}
+	views := []viewCase{
 		{map[string]any{}, opened(outer)},
 		{map[string]any{"tab": b.ID()}, opened(inner)},
 		{map[string]any{"tab": b.ID(), "folder": outer}, opened(inner)},
-		{map[string]any{"folder": link}, opened(outer)},
-		{map[string]any{"path": filepath.Join(link, "inner", "home.scenra")}, opened(inner)},
 		{map[string]any{"path": filepath.Join(outer, "home.scenra"), "cwd": inner}, opened(outer)},
 		{map[string]any{"cwd": filepath.Join(inner, "not", "made")}, opened(inner)},
 		{map[string]any{"cwd": t.TempDir()}, opened(outer)},
-	} {
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	linked := controlSymlink(t, outer, link)
+	if linked {
+		views = append(views,
+			viewCase{map[string]any{"folder": link}, opened(outer)},
+			viewCase{map[string]any{"path": filepath.Join(link, "inner", "home.scenra")}, opened(inner)},
+		)
+	}
+	for _, c := range views {
 		if out, failed := call(ToolView, c.args); failed || !strings.Contains(out, c.want) {
 			t.Fatalf("get_view %v = %q, want %q", c.args, out, c.want)
 		}
@@ -115,8 +135,11 @@ func TestControlNamesTheTab(t *testing.T) {
 			t.Fatalf("get_view %v = %q, want a failure %q", c.args, out, c.want)
 		}
 	}
-	// An absolute path names the file in the tab's project, whichever name of the folder it is given by.
-	if out, failed := call(ToolLayout, map[string]any{"tab": a.ID(), "path": filepath.Join(link, "home.scenra")}); !failed || !strings.Contains(out, "no workspace shows it") {
+	root := outer
+	if linked {
+		root = link
+	}
+	if out, failed := call(ToolLayout, map[string]any{"tab": a.ID(), "path": filepath.Join(root, "home.scenra")}); !failed || !strings.Contains(out, "no workspace shows it") {
 		t.Fatalf("get_layout of an absolute path = %q", out)
 	}
 	if out, failed := call(ToolLayout, map[string]any{"tab": a.ID(), "path": filepath.Join(t.TempDir(), "x.scenra")}); !failed || !strings.Contains(out, "is not in "+outer) {
@@ -353,9 +376,6 @@ func TestControlWritesAndEdits(t *testing.T) {
 	t.Cleanup(func() { srv.Close() })
 	dir := folderOfFiles(t, map[string]string{"home.scenra": "design\ntext \"One\"\n", "notes.txt": "x"})
 	outside := t.TempDir()
-	if err := os.Symlink(outside, filepath.Join(dir, "out")); err != nil {
-		t.Fatal(err)
-	}
 	var e *Editor
 	var ctl *Control
 	revealed := 0
@@ -433,12 +453,11 @@ func TestControlWritesAndEdits(t *testing.T) {
 	ok(ToolEdit, map[string]any{"action": EditSave}, "home.scenra has no unsaved changes.")
 	// A link to the file shown writes the file shown, keeping the link.
 	alias := filepath.Join(dir, "alias.scenra")
-	if err := os.Symlink("home.scenra", alias); err != nil {
-		t.Fatal(err)
-	}
-	ok(ToolWrite, map[string]any{"path": "alias.scenra", "content": "design\ntext \"Linked\"\n"}, "Scenra wrote home.scenra and shows it.")
-	if info, err := os.Lstat(alias); err != nil || info.Mode()&os.ModeSymlink == 0 || !strings.Contains(disk(home), `"Linked"`) || !strings.Contains(shownText(), `"Linked"`) {
-		t.Fatalf("writing through a link left the file %q and shows %q (%v)", disk(home), shownText(), err)
+	if controlSymlink(t, "home.scenra", alias) {
+		ok(ToolWrite, map[string]any{"path": "alias.scenra", "content": "design\ntext \"Linked\"\n"}, "Scenra wrote home.scenra and shows it.")
+		if info, err := os.Lstat(alias); err != nil || info.Mode()&os.ModeSymlink == 0 || !strings.Contains(disk(home), `"Linked"`) || !strings.Contains(shownText(), `"Linked"`) {
+			t.Fatalf("writing through a link left the file %q and shows %q (%v)", disk(home), shownText(), err)
+		}
 	}
 	fails(ToolEdit, map[string]any{"action": "print"}, "edit takes action: save, undo, redo")
 	app.Post(func() {
@@ -468,7 +487,9 @@ func TestControlWritesAndEdits(t *testing.T) {
 	// Nothing is written outside the project, through a link neither, nor what does not parse or is no Scenra file.
 	fails(ToolWrite, map[string]any{"path": "../x.scenra", "content": "design\n"}, "is not a path in "+dir)
 	fails(ToolWrite, map[string]any{"tab": e.ID(), "path": filepath.Join(outside, "x.scenra"), "content": "design\n"}, "is not in "+dir)
-	fails(ToolWrite, map[string]any{"path": "out/x.scenra", "content": "design\n"}, "out/x.scenra leads out of "+dir+" through a link")
+	if controlSymlink(t, outside, filepath.Join(dir, "out")) {
+		fails(ToolWrite, map[string]any{"path": "out/x.scenra", "content": "design\n"}, "out/x.scenra leads out of "+dir+" through a link")
+	}
 	fails(ToolWrite, map[string]any{"path": "notes.txt", "content": "design\n"}, "notes.txt is not a Scenra file")
 	fails(ToolWrite, map[string]any{"path": "home.scenra", "content": "design\ntext \"open\n"}, "home.scenra was not written, as what it was given does not parse")
 	fails(ToolWrite, map[string]any{"path": "home.scenra"}, "write_file takes path and content")

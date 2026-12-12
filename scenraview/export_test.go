@@ -150,12 +150,18 @@ func TestServerGetImage(t *testing.T) {
 	}
 
 	// Render a component variant.
-	out, failed = call(map[string]any{"path": "components/btn.scenra", "variant": "primary"})
-	if failed {
-		t.Fatalf("get_image(btn variant primary) failed: %s", out)
+	paths := []string{"components/btn.scenra"}
+	if native := filepath.FromSlash(paths[0]); native != paths[0] {
+		paths = append(paths, native)
 	}
-	p3 := extractRenderedPath(t, out)
-	t.Cleanup(func() { os.Remove(p3) })
+	for _, path := range paths {
+		out, failed = call(map[string]any{"path": path, "variant": "primary"})
+		if failed {
+			t.Fatalf("get_image(%q, variant=primary) failed: %s", path, out)
+		}
+		p := extractRenderedPath(t, out)
+		t.Cleanup(func() { os.Remove(p) })
+	}
 
 	// Multi-design file without design ID returns a helpful error listing IDs.
 	out, failed = call(map[string]any{"path": "multi.scenra"})
@@ -181,8 +187,8 @@ func TestServerGetImage(t *testing.T) {
 		t.Fatalf("flow file = (%q, %v)", out, failed)
 	}
 	if nsgotest.Target() == "" {
-		if len(capturedSizes) != 4 {
-			t.Fatalf("headless captures = %v, want 4 captures", capturedSizes)
+		if want := 3 + len(paths); len(capturedSizes) != want {
+			t.Fatalf("headless captures = %v, want %d captures", capturedSizes, want)
 		}
 		// Element 0.1 is w-[120px] h-[40px], so its capture window must be 120x40.
 		if capturedSizes[1].Width != 120 || capturedSizes[1].Height != 40 {

@@ -111,6 +111,7 @@ func root(cx *core.Scope, agents host.Options) core.Node {
 	t = newTabs(cx, toasts, newRecents(cx), kilnModels, func(cx *core.Scope, dir string) *scenraview.Editor {
 		e := scenraview.New(cx, scenraview.Options{
 			Agents:     m,
+			Server:     srv,
 			OpenAgents: agentSettings,
 			Toaster:    toasts,
 			Models:     kilnModels,
@@ -120,9 +121,6 @@ func root(cx *core.Scope, agents host.Options) core.Node {
 			// The keys the menu and the bindings below give the canvas's tools.
 			Keys: scenraview.Keys{ZoomIn: "mod+=", ZoomOut: "mod+-", Fit: "mod+2", ActualSize: "mod+1", Wireframe: "mod+y"},
 		})
-		if srv != nil {
-			srv.Attach(e)
-		}
 		stats.watch(cx, e)
 		return e
 	})

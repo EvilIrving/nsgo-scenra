@@ -123,12 +123,16 @@ func (s *scriptedSession) Prompt(_ context.Context, p agentio.Prompt) error {
 				server = m
 			}
 		}
+		includeInstructions := true
 		for _, st := range r.steps {
 			if !st.view {
 				os.WriteFile(st.file, []byte(st.text), 0o644)
 				continue
 			}
-			out, _, err := mcp.CallTool(context.Background(), server, ToolView, map[string]any{"tab": promptTab(s.o.SystemPrompt)})
+			out, _, err := mcp.CallTool(context.Background(), server, ToolView, map[string]any{
+				"tab": promptTab(s.o.SystemPrompt), "include_instructions": includeInstructions,
+			})
+			includeInstructions = false
 			if err != nil {
 				out = "error: " + err.Error()
 			}
@@ -151,8 +155,8 @@ func (s *scriptedSession) Prompt(_ context.Context, p agentio.Prompt) error {
 
 // promptTab is the tab a system prompt names, as an agent reads it.
 func promptTab(prompt string) string {
-	_, rest, _ := strings.Cut(prompt, `tab "`)
-	tab, _, _ := strings.Cut(rest, `"`)
+	_, rest, _ := strings.Cut(prompt, " with tab ")
+	tab, _, _ := strings.Cut(rest, " ")
 	return tab
 }
 
@@ -190,8 +194,7 @@ func startAgents(t *testing.T, ds []*scripted, opts ...nsgotest.Option) (*nsgote
 	t.Cleanup(func() { h.Close() })
 	var e *Editor
 	app := nsgotest.Start(t, func(cx *core.Scope) core.Node {
-		e = New(cx, Options{Agents: chatview.Bind(cx, h), OpenSettings: func() { askedSettings++ }, Remember: "editor"})
-		srv.Attach(e)
+		e = New(cx, Options{Agents: chatview.Bind(cx, h), Server: srv, OpenSettings: func() { askedSettings++ }, Remember: "editor"})
 		return core.View{Style: ui.FillRest, Children: []core.Node{Window{Editor: e}, ui.Toasts{Toaster: e.Toaster()}}}
 	}, append([]nsgotest.Option{nsgotest.Size(1280, 800)}, opts...)...)
 	app.WaitUntil(5*time.Second, func() bool {
@@ -282,7 +285,9 @@ func TestAssistantDrawsInTheFolder(t *testing.T) {
 	// writes it.
 	app.WaitFor("flow >> label:Ship order", 5*time.Second)
 	app.WaitUntil(5*time.Second, func() bool { _, _, views := d.get(); return len(views) == 3 })
-	if _, _, views := d.get(); !strings.Contains(views[0], "no Scenra files yet") || !strings.Contains(views[2], "flow orders.scenra open") {
+	if _, _, views := d.get(); !strings.HasPrefix(views[0], designInstructions(dir)+"\n\n") ||
+		!strings.Contains(views[0], "no Scenra files yet") || !strings.Contains(views[2], "flow orders.scenra open") ||
+		strings.Contains(views[2], "You are an app designer") {
 		t.Fatalf("views %q", views)
 	}
 	app.Find("id:files >> label:orders")
@@ -300,7 +305,8 @@ func TestAssistantDrawsInTheFolder(t *testing.T) {
 	app.WaitFor("text:two steps", 5*time.Second)
 	// The agent works in the folder, told of it.
 	started, _, _ := d.get()
-	if len(started) != 1 || started[0].Dir != dir || !strings.Contains(started[0].SystemPrompt, dir) || len(started[0].MCPServers) != 1 {
+	if len(started) != 1 || started[0].Dir != dir || len(started[0].MCPServers) != 1 ||
+		strings.ContainsAny(started[0].SystemPrompt, "\r\n") || !strings.Contains(started[0].SystemPrompt, "include_instructions=true") {
 		t.Fatalf("started %+v", started)
 	}
 
@@ -774,6 +780,14 @@ func TestConversationsResumeAcrossTheirAgents(t *testing.T) {
 		chats := core.Untracked(e2.cx, e2.a.chats)
 		return len(chats) == 1 && chats[0].Cursor == "codex-session-1" && len(chats[0].Earlier) == 1
 	})
+	codex2.script(reply{steps: []step{{view: true}}, text: "Continuing the design."})
+	send(again, "Continue the design")
+	again.WaitFor("text:Continuing the design.", 5*time.Second)
+	started, _, views := codex2.get()
+	if len(started) != 1 || started[0].Cursor != "codex-session-1" ||
+		len(views) != 1 || !strings.HasPrefix(views[0], designInstructions(dir)+"\n\n") {
+		t.Fatalf("resumed starts %+v, views %q", started, views)
+	}
 }
 
 func TestTheBannerSaysWhyNoAgentCanRun(t *testing.T) {

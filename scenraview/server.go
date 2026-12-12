@@ -75,7 +75,8 @@ func tools() []mcp.Tool {
 	return []mcp.Tool{{Name: ToolView,
 		Description: "Tell what the user sees in Scenra: the open folder, the design or flow open in it, the node or element selected, the notes on elements, and the problems of the folder's Scenra files and the 3D models their designs use: files that do not parse, 3D model diagnostics with file, line and fix, classes that draw nothing, and how designs lay out wrong, such as text cut off, elements outside their design or of no size, and w-full filling nothing. Call it before changing the files and after writing them.",
 		InputSchema: map[string]any{"type": "object", "required": []string{"tab"}, "properties": map[string]any{
-			"tab": tabProperty,
+			"tab":                  tabProperty,
+			"include_instructions": map[string]any{"type": "boolean", "description": "Include Scenra's design instructions on the first call of a conversation or after resuming it"},
 			"notes": map[string]any{"type": "string", "enum": []string{NotesAll, NotesOpen, NotesNone},
 				"description": "Which notes to list: all of the folder's (the default), open for those of the open file and the components it uses, or none once you have read them; the problems show in full either way"},
 		}}}, {Name: ToolLayout,
@@ -277,7 +278,10 @@ func answer(ctx context.Context, at attached, name string, arguments json.RawMes
 		}
 		return text, failed
 	case ToolView:
-		var args struct{ Notes string }
+		var args struct {
+			Notes               string
+			IncludeInstructions bool `json:"include_instructions"`
+		}
 		if len(arguments) > 0 {
 			if err := json.Unmarshal(arguments, &args); err != nil {
 				return "error: " + err.Error(), true
@@ -291,6 +295,10 @@ func answer(ctx context.Context, at attached, name string, arguments json.RawMes
 			return "error: notes takes " + NotesAll + ", " + NotesOpen + " or " + NotesNone, true
 		}
 		e.cx.Post(func() {
+			var instructions string
+			if args.IncludeInstructions {
+				instructions = designInstructions(e.folder.GetUntracked()) + "\n\n"
+			}
 			// The view with whatever finished so far answers if laying out or model checks take too long.
 			var mu sync.Mutex
 			var latest string
@@ -303,7 +311,7 @@ func answer(ctx context.Context, at attached, name string, arguments json.RawMes
 						mu.Lock()
 						t := latest
 						mu.Unlock()
-						done <- reply{t, false}
+						done <- reply{instructions + t, false}
 					})
 				}
 				mu.Unlock()
@@ -313,7 +321,7 @@ func answer(ctx context.Context, at attached, name string, arguments json.RawMes
 					timer.Stop()
 				}
 				mu.Unlock()
-				done <- reply{text, false}
+				done <- reply{instructions + text, false}
 			})
 		})
 	default:
@@ -329,10 +337,10 @@ func answer(ctx context.Context, at attached, name string, arguments json.RawMes
 	}
 }
 
-// inProject is path relative to the project the editor shows, with slashes, as the tools take it, when path is absolute; otherwise path itself. It fails with why when an absolute path lies outside that project.
+// inProject resolves absolute paths against the project and normalizes native separators for the tools.
 func (e *Editor) inProject(path string) (string, bool) {
 	if !filepath.IsAbs(path) {
-		return path, true
+		return filepath.ToSlash(path), true
 	}
 	dir := e.folder.GetUntracked()
 	if dir == "" {

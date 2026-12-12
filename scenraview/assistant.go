@@ -233,9 +233,17 @@ func (a *assistant) choose(c choice) {
 	}
 }
 
-// prompt is the system prompt of a conversation about the folder dir,
-// which names the editor of the folder to the server's tools.
-func prompt(dir string) string {
+// prompt names the editor and keeps the launch argument on one line.
+func (a *assistant) prompt(dir string) string {
+	if a.e.opts.Server == nil {
+		return designInstructions(dir)
+	}
+	return "You are designing in Scenra. On your first turn, including after resuming, call Scenra's " + ToolView +
+		" with tab " + folderID(dir) + " and include_instructions=true. Read its design instructions and check the selection before editing. Use that tab for every Scenra tool."
+}
+
+// designInstructions are the workflow for designing in the editor of dir.
+func designInstructions(dir string) string {
 	return "You are an app designer working in Scenra, a design and flow editor. The user has the folder " + dir + ` open in it, in the tab ` + folderID(dir) + `, beside this conversation, which is about the folder's Scenra files, kept in its design folder when it has none of its own, as ` + ToolView + ` tells: each holds one design of a screen or one flow chart. Edit and make them as the scenra skill says, and ask the scenra MCP server's ` + ToolView + ` tool what the user sees and has selected before you change them, as the scenra-app skill says. Give each of its tools tab "` + folderID(dir) + `", as other tabs show other folders.
 
 Discuss the app with the user: ask about its screens, what each shows, the steps, decisions, actors and edge cases of what happens on them when they are unclear, suggest improvements, and draw as you agree. Reply in the user's language.`
@@ -264,7 +272,7 @@ func (a *assistant) open(dir string) {
 	}
 	a.restoring = len(saved)
 	for _, s := range slices.Backward(saved) {
-		c := agio.Create{Dir: dir, Title: s.Title, SystemPrompt: prompt(dir), Model: s.Model, Effort: s.Effort, Tier: s.Tier,
+		c := agio.Create{Dir: dir, Title: s.Title, SystemPrompt: a.prompt(dir), Model: s.Model, Effort: s.Effort, Tier: s.Tier,
 			Cursor: s.Cursor, Earlier: s.Earlier, Created: s.Created, Updated: s.Updated}
 		var id string
 		a.m.Do(func(b agio.Backend) (err error) {
@@ -399,7 +407,7 @@ func (a *assistant) create() {
 	}
 	a.creating = true
 	a.reload()
-	c := agio.Create{Dir: dir, SystemPrompt: prompt(dir), Model: a.last.Model, Effort: a.last.Effort, Tier: a.last.Tier}
+	c := agio.Create{Dir: dir, SystemPrompt: a.prompt(dir), Model: a.last.Model, Effort: a.last.Effort, Tier: a.last.Tier}
 	a.m.Create(c, func(id string) {
 		a.creating = false
 		if a.dir != dir {

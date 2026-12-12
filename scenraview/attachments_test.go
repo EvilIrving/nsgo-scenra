@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -78,7 +79,13 @@ func pngFile(t *testing.T) []byte {
 }
 
 // fileURL is the file: URL a drop gives of path.
-func fileURL(path string) string { return (&url.URL{Scheme: "file", Path: filepath.ToSlash(path)}).String() }
+func fileURL(path string) string {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
+	return (&url.URL{Scheme: "file", Path: path}).String()
+}
 
 // showsImage reports whether v or a view in it is an image.
 func showsImage(v *nsgotest.View) bool {
@@ -104,7 +111,7 @@ func TestFilesAttachByDropAndPicker(t *testing.T) {
 	shot := filepath.Join(dir, "shot.png")
 	notes := filepath.Join(dir, "notes.txt")
 	big := filepath.Join(dir, "big.mov")
-	folder := filepath.Join(dir, "screens")
+	folder := filepath.Join(dir, "reference screens")
 	os.WriteFile(shot, pngFile(t), 0o644)
 	os.WriteFile(notes, []byte("Sign-in needs a passkey."), 0o644)
 	os.Mkdir(folder, 0o755)
@@ -115,8 +122,8 @@ func TestFilesAttachByDropAndPicker(t *testing.T) {
 	// Files dropped on the card attach; a folder does not, and the user hears why.
 	app.DropFiles("id:assistant", fileURL(shot), fileURL(folder))
 	app.WaitFor("id:attachment-shot.png", time.Second)
-	app.WaitFor("text:screens is a folder", time.Second)
-	if app.Exists("id:attachment-screens") {
+	app.WaitFor("text:reference screens is a folder", time.Second)
+	if app.Exists("id:attachment-reference screens") {
 		t.Fatal("a folder was attached")
 	}
 	// The image's chip shows it.

@@ -9,10 +9,13 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
+	"time"
 
 	"github.com/nsgo-dev/nsgo/base/camera"
 	"github.com/nsgo-dev/nsgo/core"
@@ -35,6 +38,9 @@ type Options struct {
 	// skill teaches and asks the app's Server what the user sees. Without
 	// it the editor has no assistant.
 	Agents *chatview.Model
+	// Server, when set, attaches the editor and gives its assistant design
+	// instructions through get_view. The host gives the same server to Agents.
+	Server *Server
 	// OpenSettings, when set, shows where the app sets up the agents,
 	// which the assistant's header offers.
 	OpenSettings func()
@@ -248,6 +254,9 @@ func New(cx *core.Scope, opts Options) *Editor {
 		focus: core.NewSignal(cx, focusing{}), page: core.NewSignal(cx, ""), probe: core.NewSignal[*probe](cx, nil)}
 	e.langs = core.NewMemoFunc(cx, func() []string { return e.assets.Get().languages() }, slices.Equal[[]string])
 	e.blank = e.newDocument(flowfile.File{}, "")
+	if opts.Server != nil {
+		opts.Server.Attach(e)
+	}
 	e.a = newAssistant(cx, e)
 	e.watch()
 	// Another flow shows fitted, once the batch that opened it is over.
@@ -1056,6 +1065,15 @@ func writeFile(path, text string) error {
 	}
 	if err == nil {
 		err = os.Rename(tmp.Name(), path)
+		// A reader of either file can briefly block replacement on Windows.
+		const sharingViolation = syscall.Errno(32)
+		for range 5 {
+			if runtime.GOOS != "windows" || !(errors.Is(err, fs.ErrPermission) || errors.Is(err, sharingViolation)) {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+			err = os.Rename(tmp.Name(), path)
+		}
 	}
 	if err != nil {
 		os.Remove(tmp.Name())

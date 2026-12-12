@@ -5,10 +5,12 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
@@ -104,7 +106,7 @@ func (p *pending) addURIs(uris []string) {
 		}
 		// A folder is not a file, which FileFromURL refuses; say so by its name.
 		if u, perr := url.Parse(uri); perr == nil && u.Scheme == "file" {
-			if info, serr := os.Stat(filepath.FromSlash(u.Path)); serr == nil && info.IsDir() {
+			if droppedFolder(uri, u) {
 				p.fail(tr.AttachFolder(pathBase(u.Path)))
 				continue
 			}
@@ -114,6 +116,29 @@ func (p *pending) addURIs(uris []string) {
 		p.fail(tr.AttachFailed(uri))
 	}
 	p.addPaths(paths)
+}
+
+// droppedFolder recognizes the local directory a native file drop names.
+func droppedFolder(raw string, u *url.URL) bool {
+	path := filepath.FromSlash(u.Path)
+	if runtime.GOOS == "windows" {
+		if !strings.HasPrefix(u.Path, "/") || u.User != nil || u.ForceQuery || u.RawQuery != "" || u.Fragment != "" ||
+			strings.IndexFunc(raw, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) >= 0 {
+			return false
+		}
+		local := u.Host == "" || strings.EqualFold(u.Host, "localhost")
+		switch {
+		case local && len(filepath.VolumeName(path[1:])) == 2:
+			path = path[1:]
+		case u.Host != "":
+			path = `\\` + u.Host + path
+		}
+		if !filepath.IsAbs(path) {
+			return false
+		}
+	}
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 // paste attaches what the user pasted that is not text: images and files copied in other apps, written to pastedDir, and files copied in a file manager.
