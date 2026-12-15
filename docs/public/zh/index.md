@@ -21,7 +21,8 @@ Scenra 是一款运行于 macOS、Windows 和 Linux 的桌面应用：和 AI 助
 2. [快速开始](getting-started.md)：连接编程智能体，打开文件夹，让它画出第一个界面。
 3. [和助手一起设计](assistant.md)：检查、演示、撤销并引导它画的内容。
 4. [项目](projects.md)：一个文件夹里的设计、组件、流程和资源如何组织。
-5. [设置与隐私](settings.md)：智能体、模型、更新，以及 Scenra 会发送什么。
+5. [设置](settings.md)：智能体、模型、对话命名和更新。
+6. [隐私](privacy.md)：Scenra 统计什么、从不发送什么，以及哪些数据留在你的设备上。
 
 面向开发者和智能体：
 

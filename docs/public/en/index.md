@@ -21,7 +21,8 @@ Everything lives in a folder of plain-text files beside your code, which you can
 2. [Get started](getting-started.md): connect a coding agent, open a folder and ask for a first screen.
 3. [Design with the assistant](assistant.md): review, play, undo and steer what it draws.
 4. [Projects](projects.md): how a folder of designs, components, flows and assets fits together.
-5. [Settings and privacy](settings.md): agents, models, updates and what Scenra sends.
+5. [Settings](settings.md): agents, models, conversation titles and updates.
+6. [Privacy](privacy.md): what Scenra counts, what it never sends and what stays on your device.
 
 For developers and agents:
 

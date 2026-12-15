@@ -1,6 +1,6 @@
 ---
-title: Settings and privacy
-description: Choose agents, models and conversation titles, manage updates, and see what Scenra keeps and sends.
+title: Settings
+description: Choose agents, models and conversation titles, and manage updates and statistics.
 group: Use Scenra
 order: 50
 ---
@@ -29,17 +29,6 @@ New conversations are titled from their first message by a model service you cho
 
 Under **About**, turn off checking for or downloading updates automatically. **Check for Updates…** in the app menu checks at once.
 
-## What Scenra sends
+## Statistics
 
-Release builds send anonymous usage statistics to a self-hosted [Umami](https://umami.is/), so the project can tell how often and how long the app is used.
-
-- A pageview at start, an event for each message sent, and heartbeats while the designs or the conversation change.
-- A random install ID kept on the device, with the platform, language and window size.
-- Never a design, message, file path, folder name or API key.
-- Turn it off under **Settings › Statistics**. Builds of `go tool nsgo dev` and tests send nothing.
-
-## Where your data lives
-
-- Designs live only in the folders you open; transcripts stay in the agents' own sessions.
-- Settings, including providers and their API keys, open tabs, recent folders, each folder's conversations and the statistics ID stay in the app's private storage on the device.
-- Your messages, and the files an agent reads, go to the provider of the agent you use, under that provider's terms. The model you set for titles receives each conversation's first message.
+Release builds send anonymous usage statistics; turn them off under **Statistics**. [Privacy](privacy.md) says what they hold and what stays on your device.

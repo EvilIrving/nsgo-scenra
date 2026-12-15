@@ -26,7 +26,7 @@ Press ⌘L or click the composer, describe what you want and send it. The conver
 ## Agents, models and conversations
 
 - Choose the agent, model and reasoning level in the composer. New conversations keep the choices made last.
-- **Settings** lists the agents Scenra found and turns them or their models on and off; see [Settings and privacy](settings.md).
+- **Settings** lists the agents Scenra found and turns them or their models on and off; see [Settings](settings.md).
 - A folder keeps its conversations, and opening it again resumes them.
 - Closing a tab or the window stops its agents, so Scenra asks first while one is working.
 
