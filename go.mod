@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/nsgo-dev/kiln-app/apps/kiln v0.0.0-20261212042134-4d31c60fbc9e
-	github.com/nsgo-dev/nsgo v0.6.1-nightly.20261211.0.20261211154404-7edc2c6f6934
+	github.com/nsgo-dev/nsgo v0.6.1-nightly.20261215
 	github.com/oneo-me/nsgo-agio v0.5.2-0.20261212050130-2fc1d59c3e31
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/text v0.45.0

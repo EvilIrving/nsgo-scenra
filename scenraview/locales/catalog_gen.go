@@ -23,11 +23,19 @@ var Catalog = i18n.NewCatalog("en", "zh-Hans")
 type Messages struct {
 	lang, hc string
 	mark     bool
+	overlay  *i18n.Overlay
 }
 
 // In returns the messages in the catalog's language that suits locale
 // best, as zh-Hant suits zh-TW, else in the source language.
 func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
+
+// In returns the messages in the catalog's language that suits locale
+// best, keeping msgs's surface overrides and hour cycle.
+func (msgs Messages) In(locale string) Messages {
+	msgs.lang = Catalog.MatchOverlay(msgs.overlay, locale)
+	return msgs
+}
 
 // For returns the messages in the language the app shows under cx
 // (i18n.Language), their times as the user reads them; a binding that
@@ -35,9 +43,12 @@ func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
 //
 //go:noinline
 func For(cx *core.Scope) Messages {
-	msgs := In(i18n.Language(cx))
-	msgs.hc = cx.Env().LocaleSettings().HourCycle
-	return msgs
+	overlay := Catalog.Overlay(cx)
+	return Messages{
+		lang:    Catalog.MatchFor(cx, i18n.Language(cx)),
+		hc:      cx.Env().LocaleSettings().HourCycle,
+		overlay: overlay,
+	}
 }
 
 // Parameters names the parameters of each message that has some, by
@@ -554,12 +565,28 @@ func (msgs Messages) text(i int) string {
 	}
 	st := suppliedTexts.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if st != nil {
-			if t := (*st)[lang]; t != nil && t[i] != "" {
-				return t[i]
+		if lang != "" {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(lang, keyOfText[i]); ok {
+					return s
+				}
 			}
-		}
-		if lang == "" {
+			if st != nil {
+				if t := (*st)[lang]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(Source, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[Source]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
 			return textsEn.At(i)
 		}
 		if t := texts(lang); t != nil {
@@ -575,7 +602,59 @@ func (msgs Messages) text(i int) string {
 //
 //go:noinline
 func textFor(cx *core.Scope, i int) string {
-	return In(i18n.Language(cx)).text(i)
+	overlay := Catalog.Overlay(cx)
+	return Messages{lang: Catalog.MatchFor(cx, i18n.Language(cx)), overlay: overlay}.text(i)
+}
+
+// Register the catalog's message schema for runtime partial merges.
+func init() {
+	Catalog.Define(keyOfText[:],
+		i18n.MessageSpec{Key: "exported", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "exportFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "diagramLabel", Params: []i18n.Param{{Name: "nodes", Kind: i18n.ParamInt}, {Name: "edges", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "openFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "saveFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "fixFilePrompt", Params: []i18n.Param{{Name: "path", Kind: i18n.ParamString}, {Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "noDesign", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "tapOpens", Params: []i18n.Param{{Name: "design", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "tapClosesDesign", Params: []i18n.Param{{Name: "design", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "tapShows", Params: []i18n.Param{{Name: "panel", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "variablesBroken", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "removeAttachment", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "attachFolder", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "attachTooLarge", Params: []i18n.Param{{Name: "limit", Kind: i18n.ParamInt}, {Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "attachTooMany", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "attachFailed", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "pickFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "agentFailed", Params: []i18n.Param{{Name: "agent", Kind: i18n.ParamString}, {Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "removeChatDetail", Params: []i18n.Param{{Name: "title", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "agoMinutes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "agoHours", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "agoDays", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "contextUsed", Params: []i18n.Param{{Name: "percent", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "durationSeconds", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "durationMinutes", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}, {Name: "seconds", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "durationHours", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}, {Name: "minutes", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "durationDays", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "ran", Params: []i18n.Param{{Name: "activities", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "running", Params: []i18n.Param{{Name: "activities", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "countRun", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "countRead", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "countEdit", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "countSearch", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "countList", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "countTool", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "workedFor", Params: []i18n.Param{{Name: "duration", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "turnTokens", Params: []i18n.Param{{Name: "tokens", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "turnSpeed", Params: []i18n.Param{{Name: "speed", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "workingFor", Params: []i18n.Param{{Name: "duration", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "stoppedAfter", Params: []i18n.Param{{Name: "duration", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "degreesPerSecond", Params: []i18n.Param{{Name: "angle", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "zoomPercent", Params: []i18n.Param{{Name: "zoom", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "fileGone", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "fileGoneEdited", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "revealFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+	)
 }
 
 // Supply adds the messages t has in lang to the catalog, over its own.
@@ -810,9 +889,27 @@ func (msgs Messages) Exported(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].Exported; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "exported", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Exported; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "exported", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Exported; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -835,9 +932,27 @@ func (msgs Messages) ExportFailed(error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].ExportFailed; f != nil {
-				return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "exportFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ExportFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "exportFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ExportFailed; f != nil {
+					return f(error_)
+				}
 			}
 		}
 		switch lang {
@@ -995,9 +1110,27 @@ func (msgs Messages) DiagramLabel(nodes int, edges int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DiagramLabel; f != nil {
-				return f(nodes, edges)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "diagramLabel", nodes, edges); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DiagramLabel; f != nil {
+					return f(nodes, edges)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "diagramLabel", nodes, edges); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DiagramLabel; f != nil {
+					return f(nodes, edges)
+				}
 			}
 		}
 		switch lang {
@@ -1040,9 +1173,27 @@ func (msgs Messages) OpenFailed(error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].OpenFailed; f != nil {
-				return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "openFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].OpenFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "openFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].OpenFailed; f != nil {
+					return f(error_)
+				}
 			}
 		}
 		switch lang {
@@ -1065,9 +1216,27 @@ func (msgs Messages) SaveFailed(error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].SaveFailed; f != nil {
-				return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "saveFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].SaveFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "saveFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].SaveFailed; f != nil {
+					return f(error_)
+				}
 			}
 		}
 		switch lang {
@@ -1204,9 +1373,27 @@ func (msgs Messages) FixFilePrompt(path string, error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].FixFilePrompt; f != nil {
-				return f(path, error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "fixFilePrompt", path, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FixFilePrompt; f != nil {
+					return f(path, error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "fixFilePrompt", path, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FixFilePrompt; f != nil {
+					return f(path, error_)
+				}
 			}
 		}
 		switch lang {
@@ -1236,9 +1423,27 @@ func (msgs Messages) NoDesign(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].NoDesign; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "noDesign", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].NoDesign; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "noDesign", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].NoDesign; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -1261,9 +1466,27 @@ func (msgs Messages) TapOpens(design string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TapOpens; f != nil {
-				return f(design)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "tapOpens", design); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TapOpens; f != nil {
+					return f(design)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "tapOpens", design); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TapOpens; f != nil {
+					return f(design)
+				}
 			}
 		}
 		switch lang {
@@ -1300,9 +1523,27 @@ func (msgs Messages) TapClosesDesign(design string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TapClosesDesign; f != nil {
-				return f(design)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "tapClosesDesign", design); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TapClosesDesign; f != nil {
+					return f(design)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "tapClosesDesign", design); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TapClosesDesign; f != nil {
+					return f(design)
+				}
 			}
 		}
 		switch lang {
@@ -1325,9 +1566,27 @@ func (msgs Messages) TapShows(panel string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TapShows; f != nil {
-				return f(panel)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "tapShows", panel); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TapShows; f != nil {
+					return f(panel)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "tapShows", panel); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TapShows; f != nil {
+					return f(panel)
+				}
 			}
 		}
 		switch lang {
@@ -1462,9 +1721,27 @@ func (msgs Messages) VariablesBroken(error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].VariablesBroken; f != nil {
-				return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "variablesBroken", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VariablesBroken; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "variablesBroken", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VariablesBroken; f != nil {
+					return f(error_)
+				}
 			}
 		}
 		switch lang {
@@ -1554,9 +1831,27 @@ func (msgs Messages) RemoveAttachment(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].RemoveAttachment; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "removeAttachment", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].RemoveAttachment; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "removeAttachment", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].RemoveAttachment; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -1588,9 +1883,27 @@ func (msgs Messages) AttachFolder(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AttachFolder; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "attachFolder", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AttachFolder; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "attachFolder", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AttachFolder; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -1615,9 +1928,27 @@ func (msgs Messages) AttachTooLarge(limit int, name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AttachTooLarge; f != nil {
-				return f(limit, name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "attachTooLarge", limit, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AttachTooLarge; f != nil {
+					return f(limit, name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "attachTooLarge", limit, name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AttachTooLarge; f != nil {
+					return f(limit, name)
+				}
 			}
 		}
 		switch lang {
@@ -1640,9 +1971,27 @@ func (msgs Messages) AttachTooMany(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AttachTooMany; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "attachTooMany", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AttachTooMany; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "attachTooMany", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AttachTooMany; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -1665,9 +2014,27 @@ func (msgs Messages) AttachFailed(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AttachFailed; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "attachFailed", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AttachFailed; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "attachFailed", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AttachFailed; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -1690,9 +2057,27 @@ func (msgs Messages) PickFailed(error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].PickFailed; f != nil {
-				return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "pickFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].PickFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "pickFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].PickFailed; f != nil {
+					return f(error_)
+				}
 			}
 		}
 		switch lang {
@@ -1768,9 +2153,27 @@ func (msgs Messages) AgentFailed(agent string, error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AgentFailed; f != nil {
-				return f(agent, error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "agentFailed", agent, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AgentFailed; f != nil {
+					return f(agent, error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "agentFailed", agent, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AgentFailed; f != nil {
+					return f(agent, error_)
+				}
 			}
 		}
 		switch lang {
@@ -1853,9 +2256,27 @@ func (msgs Messages) RemoveChatDetail(title string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].RemoveChatDetail; f != nil {
-				return f(title)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "removeChatDetail", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].RemoveChatDetail; f != nil {
+					return f(title)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "removeChatDetail", title); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].RemoveChatDetail; f != nil {
+					return f(title)
+				}
 			}
 		}
 		switch lang {
@@ -1901,9 +2322,27 @@ func (msgs Messages) AgoMinutes(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AgoMinutes; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "agoMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AgoMinutes; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "agoMinutes", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AgoMinutes; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -1926,9 +2365,27 @@ func (msgs Messages) AgoHours(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AgoHours; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "agoHours", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AgoHours; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "agoHours", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AgoHours; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -1951,9 +2408,27 @@ func (msgs Messages) AgoDays(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].AgoDays; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "agoDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AgoDays; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "agoDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AgoDays; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2113,9 +2588,27 @@ func (msgs Messages) ContextUsed(percent int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].ContextUsed; f != nil {
-				return f(percent)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "contextUsed", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ContextUsed; f != nil {
+					return f(percent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "contextUsed", percent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ContextUsed; f != nil {
+					return f(percent)
+				}
 			}
 		}
 		switch lang {
@@ -2138,9 +2631,27 @@ func (msgs Messages) DurationSeconds(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DurationSeconds; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "durationSeconds", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DurationSeconds; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "durationSeconds", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DurationSeconds; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2165,9 +2676,27 @@ func (msgs Messages) DurationMinutes(count int, seconds int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DurationMinutes; f != nil {
-				return f(count, seconds)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "durationMinutes", count, seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DurationMinutes; f != nil {
+					return f(count, seconds)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "durationMinutes", count, seconds); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DurationMinutes; f != nil {
+					return f(count, seconds)
+				}
 			}
 		}
 		switch lang {
@@ -2192,9 +2721,27 @@ func (msgs Messages) DurationHours(count int, minutes int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DurationHours; f != nil {
-				return f(count, minutes)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "durationHours", count, minutes); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DurationHours; f != nil {
+					return f(count, minutes)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "durationHours", count, minutes); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DurationHours; f != nil {
+					return f(count, minutes)
+				}
 			}
 		}
 		switch lang {
@@ -2217,9 +2764,27 @@ func (msgs Messages) DurationDays(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DurationDays; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "durationDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DurationDays; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "durationDays", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DurationDays; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2302,9 +2867,27 @@ func (msgs Messages) Ran(activities string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].Ran; f != nil {
-				return f(activities)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "ran", activities); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Ran; f != nil {
+					return f(activities)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "ran", activities); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Ran; f != nil {
+					return f(activities)
+				}
 			}
 		}
 		switch lang {
@@ -2329,9 +2912,27 @@ func (msgs Messages) Running(activities string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].Running; f != nil {
-				return f(activities)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "running", activities); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Running; f != nil {
+					return f(activities)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "running", activities); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Running; f != nil {
+					return f(activities)
+				}
 			}
 		}
 		switch lang {
@@ -2354,9 +2955,27 @@ func (msgs Messages) CountRun(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CountRun; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "countRun", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CountRun; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "countRun", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CountRun; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2388,9 +3007,27 @@ func (msgs Messages) CountRead(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CountRead; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "countRead", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CountRead; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "countRead", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CountRead; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2422,9 +3059,27 @@ func (msgs Messages) CountEdit(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CountEdit; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "countEdit", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CountEdit; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "countEdit", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CountEdit; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2456,9 +3111,27 @@ func (msgs Messages) CountSearch(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CountSearch; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "countSearch", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CountSearch; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "countSearch", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CountSearch; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2490,9 +3163,27 @@ func (msgs Messages) CountList(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CountList; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "countList", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CountList; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "countList", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CountList; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2524,9 +3215,27 @@ func (msgs Messages) CountTool(count int) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].CountTool; f != nil {
-				return f(count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "countTool", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].CountTool; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "countTool", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].CountTool; f != nil {
+					return f(count)
+				}
 			}
 		}
 		switch lang {
@@ -2572,9 +3281,27 @@ func (msgs Messages) WorkedFor(duration string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].WorkedFor; f != nil {
-				return f(duration)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "workedFor", duration); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WorkedFor; f != nil {
+					return f(duration)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "workedFor", duration); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WorkedFor; f != nil {
+					return f(duration)
+				}
 			}
 		}
 		switch lang {
@@ -2597,9 +3324,27 @@ func (msgs Messages) TurnTokens(tokens string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TurnTokens; f != nil {
-				return f(tokens)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "turnTokens", tokens); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TurnTokens; f != nil {
+					return f(tokens)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "turnTokens", tokens); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TurnTokens; f != nil {
+					return f(tokens)
+				}
 			}
 		}
 		switch lang {
@@ -2622,9 +3367,27 @@ func (msgs Messages) TurnSpeed(speed string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].TurnSpeed; f != nil {
-				return f(speed)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "turnSpeed", speed); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TurnSpeed; f != nil {
+					return f(speed)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "turnSpeed", speed); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TurnSpeed; f != nil {
+					return f(speed)
+				}
 			}
 		}
 		switch lang {
@@ -2647,9 +3410,27 @@ func (msgs Messages) WorkingFor(duration string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].WorkingFor; f != nil {
-				return f(duration)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "workingFor", duration); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].WorkingFor; f != nil {
+					return f(duration)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "workingFor", duration); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].WorkingFor; f != nil {
+					return f(duration)
+				}
 			}
 		}
 		switch lang {
@@ -2672,9 +3453,27 @@ func (msgs Messages) StoppedAfter(duration string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].StoppedAfter; f != nil {
-				return f(duration)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "stoppedAfter", duration); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].StoppedAfter; f != nil {
+					return f(duration)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "stoppedAfter", duration); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].StoppedAfter; f != nil {
+					return f(duration)
+				}
 			}
 		}
 		switch lang {
@@ -2984,9 +3783,27 @@ func (msgs Messages) DegreesPerSecond(angle string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].DegreesPerSecond; f != nil {
-				return f(angle)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "degreesPerSecond", angle); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DegreesPerSecond; f != nil {
+					return f(angle)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "degreesPerSecond", angle); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DegreesPerSecond; f != nil {
+					return f(angle)
+				}
 			}
 		}
 		switch lang {
@@ -3051,9 +3868,27 @@ func (msgs Messages) ZoomPercent(zoom string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].ZoomPercent; f != nil {
-				return f(zoom)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "zoomPercent", zoom); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ZoomPercent; f != nil {
+					return f(zoom)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "zoomPercent", zoom); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ZoomPercent; f != nil {
+					return f(zoom)
+				}
 			}
 		}
 		switch lang {
@@ -3076,9 +3911,27 @@ func (msgs Messages) FileGone(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].FileGone; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "fileGone", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FileGone; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "fileGone", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FileGone; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -3101,9 +3954,27 @@ func (msgs Messages) FileGoneEdited(name string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].FileGoneEdited; f != nil {
-				return f(name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "fileGoneEdited", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].FileGoneEdited; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "fileGoneEdited", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].FileGoneEdited; f != nil {
+					return f(name)
+				}
 			}
 		}
 		switch lang {
@@ -3168,9 +4039,27 @@ func (msgs Messages) RevealFailed(error_ string) string {
 	}
 	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if s != nil {
-			if f := (*s)[lang].RevealFailed; f != nil {
-				return f(error_)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "revealFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].RevealFailed; f != nil {
+					return f(error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "revealFailed", error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].RevealFailed; f != nil {
+					return f(error_)
+				}
 			}
 		}
 		switch lang {

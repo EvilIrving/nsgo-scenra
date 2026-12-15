@@ -39,7 +39,10 @@ func (r *fontRegistry) registerAll(cx *core.Scope, pics assets) {
 		if cx == nil {
 			return
 		}
-		fn = func(cx *core.Scope, data []byte) error { return cx.RegisterFont(data) }
+		fn = func(cx *core.Scope, data []byte) error {
+			_, err := cx.RegisterFont(data)
+			return err
+		}
 	}
 	for _, p := range slices.Sorted(maps.Keys(pics)) {
 		if !flowfile.IsFont(p) {
