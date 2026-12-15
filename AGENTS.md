@@ -12,7 +12,6 @@ A desktop app and flow designer built on [NSGo](https://github.com/nsgo-dev/nsgo
 ## Verification
 
 - Run `go tool nsgo check` and `go tool nsgo test`, never `go vet`, `go test` or `go build` directly.
-- Build the website from `website/` with `bun run build`; the Website workflow publishes it to GitHub Pages.
 - Do not run `go mod tidy`: it drops the requirements `nsgo check` needs for TSX type generation. Update NSGo with `go get github.com/nsgo-dev/nsgo@<version>`.
 
 ## Releasing
@@ -34,5 +33,4 @@ A desktop app and flow designer built on [NSGo](https://github.com/nsgo-dev/nsgo
 - Repair documents you touch instead of only appending to them.
 - Keep `README.md` and `README.zh-CN.md` equivalent, their banners in `.github/banner/`; everything else, including code comments, is English.
 - Keep documentation on the code branch and reconcile it during merges.
-- Keep the website's English and Chinese words together in `website/src/copy.ts`.
-- Keep the user guide in `docs/public/en/` and `docs/public/zh/` the same pages, and update both when a fact a user needs changes.
+- Keep the user guide in `docs/public/en/` and `docs/public/zh/` the same pages, and update both when a fact a user needs changes; nsgo.dev renders it and hosts the website.

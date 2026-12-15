@@ -7,7 +7,9 @@
 
 <p align="center">
   <strong>English</strong> |
-  <a href="README.zh-CN.md">简体中文</a>
+  <a href="README.zh-CN.md">简体中文</a> |
+  <a href="https://nsgo.dev/scenra/">Website</a> |
+  <a href="https://nsgo.dev/scenra/docs/">Docs</a>
 </p>
 
 <p align="center">
@@ -22,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="website/src/assets/screens/en/app-light.png" alt="Scenra">
+  <img src=".github/screenshots/en/app-light.png" alt="Scenra">
 </p>
 
 ## The name

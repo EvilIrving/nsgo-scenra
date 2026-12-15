@@ -7,7 +7,9 @@
 
 <p align="center">
   <a href="README.md">English</a> |
-  <strong>简体中文</strong>
+  <strong>简体中文</strong> |
+  <a href="https://nsgo.dev/zh/scenra/">官网</a> |
+  <a href="https://nsgo.dev/zh/scenra/docs/">文档</a>
 </p>
 
 <p align="center">
@@ -22,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="website/src/assets/screens/zh/app-light.png" alt="Scenra">
+  <img src=".github/screenshots/zh/app-light.png" alt="Scenra">
 </p>
 
 ## 名称由来

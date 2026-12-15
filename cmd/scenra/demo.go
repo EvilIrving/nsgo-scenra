@@ -1,9 +1,9 @@
 //go:build scenrademo
 
 // A demo build, go build -tags scenrademo ./cmd/scenra, is Scenra showing
-// a scripted conversation instead of running agents, for the website's
+// a scripted conversation instead of running agents, for the READMEs'
 // screenshots and for reviewing the app without an agent CLI. It reports
-// no use. The website's screenshot script runs it with a HOME of its own
+// no use. .github/screenshots/take.mjs runs it with a HOME of its own
 // and the files to show.
 
 package main

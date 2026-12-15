@@ -16,13 +16,13 @@ Each folder tab is an editor: a sidebar of the folder's Scenra files, the file s
 | `scenraview/model.go` | The interface a host draws 3D models through, and turning them on the canvas. |
 | `scenraview/showcase.go`, `cover.go`, `preview.go`, `thumbnail.go` | Read-only drawings: components together, a project drawn small, previews and thumbnails. |
 | `scenraview/locales/` | The views' messages. |
-| `cmd/scenra/` | The app: window, tabs, Home tab, menu, settings, agents, statistics, the website's demo build, QuickLook extensions and its own `locales/`. |
+| `cmd/scenra/` | The app: window, tabs, Home tab, menu, settings, agents, statistics, a demo build for screenshots, QuickLook extensions and its own `locales/`. |
 | `cmd/scenra/models/` | 3D models drawn with Kiln, for the app, and the `kiln` link it gives agents. |
 | `cmd/scenra/cli/` | The `scenra` command line, which acts on the running app through its control server or checks files without it. |
 | `cmd/scenra/resources/skills/` | `scenra`, teaching agents the format anywhere, `scenra-app`, teaching them the app's server, and `scenra-3d`, teaching built-in 3D modelling and display with format references generated from the linked Kiln. Kiln's own skill comes from the linked Kiln, as `kiln skill` prints it. |
 | `tools/iconsgen/` | Generates the Lucide icon names `flowfile` accepts and the map `scenraview` draws them from. |
 | `docs/public/` | The user guide, the same pages in `en/` and `zh/`, which nsgo.dev renders from `main` at /scenra/docs/. |
-| `website/` | The official static site in English and Simplified Chinese, deployed to GitHub Pages at scenra.nsgo.dev. |
+| `.github/screenshots/` | The READMEs' screenshots, the music project the demo build shows in them and the script retaking them on macOS. |
 
 ## Boundaries
 

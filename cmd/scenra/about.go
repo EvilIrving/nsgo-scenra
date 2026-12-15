@@ -15,7 +15,7 @@ import (
 
 // Where the about page's links go.
 const (
-	websiteURL  = "https://scenra.nsgo.dev"
+	websiteURL  = "https://nsgo.dev/scenra/"
 	sourceURL   = "https://github.com/nsgo-dev/nsgo-scenra"
 	releasesURL = sourceURL + "/releases"
 	issuesURL   = sourceURL + "/issues/new"
@@ -59,7 +59,7 @@ func aboutSettings(cx *core.Scope) ui.SettingsCategory {
 	}
 	groups = append(groups, ui.SettingsGroup{
 		ID: "links", Items: []ui.SettingsItem{
-			link("website", tr.Website(), lucide.Globe, "scenra.nsgo.dev", websiteURL, searchWords(tr.WebsiteKeywords(), "website")...),
+			link("website", tr.Website(), lucide.Globe, "nsgo.dev/scenra", websiteURL, searchWords(tr.WebsiteKeywords(), "website")...),
 			link("releases", tr.ReleaseNotes(), lucide.ScrollText, "GitHub Releases", releasesURL, searchWords(tr.ReleaseKeywords(), "changelog", "release")...),
 			link("source", tr.SourceCode(), lucide.CodeXml, "GitHub", sourceURL, searchWords(tr.SourceKeywords(), "github", "source")...),
 			link("issues", tr.ReportIssue(), lucide.Bug, "GitHub Issues", issuesURL, searchWords(tr.IssueKeywords(), "feedback", "bug", "issue")...),
