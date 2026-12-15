@@ -21,7 +21,7 @@ scenra check designs/                            # report problems without the a
 | --- | --- |
 | macOS | Choose **Install Command Line Tool…** in the Scenra menu, which links `~/.local/bin/scenra` to the app. Scenra warns when your login shell's PATH lacks `~/.local/bin`. |
 | Windows | The installer puts it on your Path. |
-| Linux | The package installs `/usr/bin/scenra`. |
+| Linux | The Debian and Arch packages install `/usr/bin/scenra`. |
 
 ## Commands
 

@@ -25,7 +25,7 @@ The interface is in English and Simplified Chinese. To design with it you also n
 
 ## Updates
 
-Scenra checks for updates daily and installs them itself; on Linux it updates the Debian package.
+Scenra checks for updates daily and installs them itself; on Linux it updates the installed package or AppImage.
 
 - Turn automatic checks and downloads off under **Settings › About**.
 - Check now with **Check for Updates…** in the app menu.

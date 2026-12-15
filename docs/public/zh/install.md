@@ -25,7 +25,7 @@ irm https://github.com/nsgo-dev/nsgo-scenra/releases/latest/download/install.ps1
 
 ## 更新
 
-Scenra 每天检查更新并自行安装；在 Linux 上会更新 Debian 包。
+Scenra 每天检查更新并自行安装；在 Linux 上会更新已安装的软件包或 AppImage。
 
 - 在**设置 › 关于**中关闭自动检查和自动下载。
 - 用应用菜单中的**检查更新…**立即检查。

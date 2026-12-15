@@ -21,7 +21,7 @@ scenra check designs/                            # 不启动应用，报告问�
 | --- | --- |
 | macOS | 在 Scenra 菜单中选择**安装命令行工具…**，它把 `~/.local/bin/scenra` 链接到应用。登录 shell 的 PATH 缺少 `~/.local/bin` 时，Scenra 会提醒。 |
 | Windows | 安装程序把它加入你的 Path。 |
-| Linux | 软件包会安装 `/usr/bin/scenra`。 |
+| Linux | Debian 和 Arch 软件包会安装 `/usr/bin/scenra`。 |
 
 ## 命令
 
