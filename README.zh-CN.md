@@ -75,7 +75,7 @@ go tool nsgo build cmd/scenra   # build macOS, Windows and Linux into cmd/scenra
 5. 回答它的问题，看它新建并画出设计和流程；在左侧的列表中选择要看的文件。
 6. 按 ⌘N 开始新对话；新对话沿用上次选择的 agent、模型及其设置。
 
-文件格式见 [`flowfile` 包注释](flowfile/)。
+项目、设置和命令行见[使用指南](https://nsgo.dev/scenra/docs/)，文件格式见 [`flowfile` 包注释](flowfile/)。
 
 ## 命令行
 
