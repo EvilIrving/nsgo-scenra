@@ -19,7 +19,7 @@ irm https://github.com/nsgo-dev/nsgo-scenra/releases/latest/download/install.ps1
 | --- | --- |
 | macOS | Apple 芯片 |
 | Windows | x64 和 ARM64 |
-| Linux | x64，Debian 包 |
+| Linux | x64，AppImage、Debian 包和 Arch 包 |
 
 界面支持英文和简体中文。要用它设计，你还需要一个编程智能体，见[快速开始](getting-started.md)。
 

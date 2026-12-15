@@ -19,7 +19,7 @@ irm https://github.com/nsgo-dev/nsgo-scenra/releases/latest/download/install.ps1
 | --- | --- |
 | macOS | Apple silicon |
 | Windows | x64 and ARM64 |
-| Linux | x64, as a Debian package |
+| Linux | x64, as AppImage, Debian and Arch packages |
 
 The interface is in English and Simplified Chinese. To design with it you also need a coding agent; see [Get started](getting-started.md).
 
