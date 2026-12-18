@@ -15,16 +15,19 @@ import (
 	"github.com/oneo-me/nsgo-scenra/scenraview"
 )
 
-// The app counts its use in Umami under a site of its own, as NSGo's
-// gallery does: a pageview at start, an event for each message sent and
-// heartbeats while it is used, tagged with the platform and carrying a
-// random ID kept in the storage, so that one install is one visitor. No
-// chart, message or path is sent. Builds of nsgo dev (statsBuild), demo
-// builds and test binaries report nothing, and the settings turn it off.
+// The app counts its use in Umami on the unified nsgo.dev site under
+// /scenra/app/ tagged "scenra-app": a pageview at start, an event for
+// each message sent and heartbeats while it is used, carrying a random
+// ID kept in the storage so that one install is one visitor (Umami
+// identifies the OS from the User-Agent). No chart, message or path is
+// sent. Builds of nsgo dev (statsBuild), demo builds and test binaries
+// report nothing, and the settings turn it off.
 const (
 	statsURL     = "https://umami.oneo.me/api/send"
-	statsWebsite = "0d6c7a62-255c-498f-ad36-c4c57d93ab0c"
-	statsHost    = "scenra.oneo.me"
+	statsWebsite = "e8174058-eb31-40f8-bf9c-4ddc9ca5f4ac"
+	statsHost    = "nsgo.dev"
+	statsPath    = "/scenra/app/"
+	statsTag     = "scenra-app"
 )
 
 // Storage keys of the statistics: the install's ID, and keyStats "off"
@@ -107,9 +110,9 @@ func newUsage(cx *core.Scope) *usage {
 			return
 		}
 		w := env.Window()
-		p := statsPayload{Website: statsWebsite, Hostname: statsHost, URL: "/", Title: "Scenra",
+		p := statsPayload{Website: statsWebsite, Hostname: statsHost, URL: statsPath, Title: "Scenra",
 			Language: env.Locale(), Screen: fmt.Sprintf("%dx%d", int(w.Width), int(w.Height)),
-			Tag: osName(env.OS()), ID: id, Name: name}
+			Tag: statsTag, ID: id, Name: name}
 		select {
 		case queue <- p:
 		default:
@@ -189,13 +192,4 @@ func statsAgent(os core.OS) string {
 		return ""
 	}
 	return "Mozilla/5.0 (" + p + ") Scenra/1.0"
-}
-
-// osName is the platform's name, as the statistics tag it.
-func osName(os core.OS) string {
-	names := map[core.OS]string{core.OSMacOS: "macOS", core.OSWindows: "Windows", core.OSLinux: "Linux"}
-	if n, ok := names[os]; ok {
-		return n
-	}
-	return "unknown"
 }
