@@ -5,7 +5,10 @@ import (
 	"os"
 	pathpkg "path"
 	"path/filepath"
+	"slices"
 	"strings"
+
+	"github.com/oneo-me/nsgo-scenra/flowfile"
 )
 
 // tree is where a scan reads a project's files: the local disk, or
@@ -30,6 +33,13 @@ func (t tree) join(elem ...string) string {
 		return filepath.Join(elem...)
 	}
 	return pathpkg.Join(elem...)
+}
+
+func (t tree) joinRel(base, rel string) string {
+	if t.files == nil {
+		return filepath.Join(base, filepath.FromSlash(rel))
+	}
+	return pathpkg.Join(base, rel)
 }
 
 func (t tree) dir(p string) string {
@@ -64,7 +74,7 @@ func (t tree) abs(p string) string {
 		}
 		return p
 	}
-	return pathpkg.Clean(p)
+	return pathpkg.Clean(filepath.ToSlash(p))
 }
 
 // rel is p relative to base, with slashes.
@@ -90,17 +100,22 @@ func (t tree) rel(base, p string) (string, bool) {
 	for range from {
 		out = append(out, "..")
 	}
-	return pathpkg.Join(append(out, to...)...), true
+	out = append(out, to...)
+	if len(out) == 0 {
+		return ".", true
+	}
+	return pathpkg.Join(out...), true
+}
+
+func (t tree) statInfo(p string) (fs.FileInfo, error) {
+	if t.files == nil {
+		return os.Stat(p)
+	}
+	return fs.Stat(t.files, p)
 }
 
 func (t tree) stat(p string) (stamp, bool) {
-	var info fs.FileInfo
-	var err error
-	if t.files == nil {
-		info, err = os.Stat(p)
-	} else {
-		info, err = fs.Stat(t.files, p)
-	}
+	info, err := t.statInfo(p)
 	if err != nil {
 		return stamp{}, false
 	}
@@ -110,6 +125,24 @@ func (t tree) stat(p string) (stamp, bool) {
 func (t tree) exists(p string) bool {
 	_, ok := t.stat(p)
 	return ok
+}
+
+func (t tree) isDir(p string) bool {
+	info, err := t.statInfo(p)
+	return err == nil && info.IsDir()
+}
+
+func (t tree) fileExists(p string) bool {
+	info, err := t.statInfo(p)
+	return err == nil && !info.IsDir()
+}
+
+func (t tree) projectOfFile(p string) string {
+	dir := t.dir(p)
+	if slices.Contains([]string{flowsDir, viewsDir, flowfile.ComponentsDir}, t.base(dir)) {
+		return t.dir(dir)
+	}
+	return dir
 }
 
 func (t tree) readDir(p string) ([]fs.DirEntry, error) {
@@ -124,6 +157,14 @@ func (t tree) readFile(p string) ([]byte, error) {
 		return os.ReadFile(p)
 	}
 	return fs.ReadFile(t.files, p)
+}
+
+func (t tree) readFlow(p string) (flowfile.File, error) {
+	data, err := t.readFile(p)
+	if err != nil {
+		return flowfile.File{}, err
+	}
+	return flowfile.Parse(string(data))
 }
 
 func (t tree) walk(root string, fn fs.WalkDirFunc) {

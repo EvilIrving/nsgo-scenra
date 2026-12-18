@@ -46,21 +46,46 @@ type sideTab struct {
 	key, device string
 }
 
+// SidebarTab is a tab of the sidebar, listing one kind of the open folder's files.
+type SidebarTab struct {
+	Key     string
+	Kind    string
+	Project string
+	Device  string
+	Label   string
+}
+
+// tabKind is the kind of files a sidebar tab lists: "screens", "flows",
+// "views" or "components".
+func tabKind(key string) string {
+	switch key {
+	case tabViews:
+		return tabViews
+	case tabComponents:
+		return tabComponents
+	case tabFlows:
+		return tabFlows
+	}
+	return "screens"
+}
+
 // tabsOf are the tabs of the project at root and those nested in it at
 // projects: its screens when it has any and each nested project's, then
 // its flows, views and components, which always show, so every project
 // has the same tabs, unless it has no Scenra file at all.
-func tabsOf(root string, projects []string) []sideTab {
+func tabsOf(root string, projects []string) []sideTab { return disk.tabsOf(root, projects) }
+
+func (t tree) tabsOf(root string, projects []string) []sideTab {
 	out := []sideTab{}
-	if device, ok := firstScreen(root); ok {
+	if device, ok := t.firstScreen(root); ok {
 		out = append(out, sideTab{screensTab(""), device})
 	}
 	for _, sub := range projects {
-		device, _ := firstScreen(disk.join(root, sub))
+		device, _ := t.firstScreen(t.joinRel(root, sub))
 		out = append(out, sideTab{screensTab(sub), device})
 	}
 	kinds := []string{tabFlows, tabViews, tabComponents}
-	if len(out) == 0 && !slices.ContainsFunc(kinds, func(kind string) bool { return hasScenra(disk.join(root, kind)) }) {
+	if len(out) == 0 && !slices.ContainsFunc(kinds, func(kind string) bool { return t.hasScenra(t.join(root, kind)) }) {
 		return out
 	}
 	for _, kind := range kinds {
@@ -71,13 +96,15 @@ func tabsOf(root string, projects []string) []sideTab {
 
 // firstScreen is the device of the first design at the top of the
 // folder dir, and whether it has one.
-func firstScreen(dir string) (string, bool) {
-	entries, _ := disk.readDir(dir)
+func firstScreen(dir string) (string, bool) { return disk.firstScreen(dir) }
+
+func (t tree) firstScreen(dir string) (string, bool) {
+	entries, _ := t.readDir(dir)
 	for _, en := range entries {
 		if en.IsDir() || skipped(en.Name()) || !strings.HasSuffix(en.Name(), ".scenra") {
 			continue
 		}
-		if f, err := readFile(disk.join(dir, en.Name())); err == nil && f.Kind == flowfile.Design && len(f.Screens) > 0 {
+		if f, err := t.readFlow(t.join(dir, en.Name())); err == nil && f.Kind == flowfile.Design && len(f.Screens) > 0 {
 			return f.Screens[0].Device, true
 		}
 	}
@@ -85,8 +112,10 @@ func firstScreen(dir string) (string, bool) {
 }
 
 // hasScenra says the folder dir holds a Scenra file at its top.
-func hasScenra(dir string) bool {
-	entries, _ := disk.readDir(dir)
+func hasScenra(dir string) bool { return disk.hasScenra(dir) }
+
+func (t tree) hasScenra(dir string) bool {
+	entries, _ := t.readDir(dir)
 	return slices.ContainsFunc(entries, func(en fs.DirEntry) bool {
 		return !en.IsDir() && !skipped(en.Name()) && strings.HasSuffix(en.Name(), ".scenra")
 	})
@@ -102,7 +131,7 @@ func (e *Editor) tabOf(path string) string {
 	case sub != "":
 		return screensTab(sub)
 	}
-	rel := e.relTo(projectDir(e.folder.GetUntracked()), path)
+	rel := e.relTo(e.tree().projectDir(e.folder.GetUntracked()), path)
 	switch {
 	case isViewFile(rel):
 		return tabViews
@@ -176,7 +205,7 @@ func (e *Editor) showTab(key string) bool {
 	e.setTrail(nil)
 	var last *document
 	e.cx.Batch(func() {
-		e.active.Set(nil)
+		e.setActive(nil)
 		e.page.Set("")
 		e.tab.Set(key)
 		if sub := tabProject(key); sub != e.project.GetUntracked() {
@@ -208,37 +237,62 @@ func (e *Editor) takeTabs(tabs []sideTab) {
 	}
 }
 
+// Tabs are the sidebar's tabs for the open folder, with labels localized for cx.
+func (e *Editor) Tabs(cx *core.Scope) []SidebarTab {
+	tr := locales.For(cx)
+	tabs := e.tabs.Get()
+	out := make([]SidebarTab, 0, len(tabs))
+	for _, t := range tabs {
+		var label string
+		switch t.key {
+		case tabViews:
+			label = tr.Views()
+		case tabComponents:
+			label = tr.Components()
+		case tabFlows:
+			label = tr.Flows()
+		default:
+			// Platforms go by their devices, unless two share one.
+			shared := slices.ContainsFunc(tabs, func(o sideTab) bool {
+				return o.key != t.key && strings.HasPrefix(o.key, tabScreens) && o.device == t.device
+			})
+			switch sub := tabProject(t.key); {
+			case shared && sub != "":
+				label = sub
+			case shared:
+				label = tr.Screens()
+			case t.device == "desktop":
+				label = tr.DesktopScreens()
+			case t.device == "tablet":
+				label = tr.TabletScreens()
+			default:
+				label = tr.PhoneScreens()
+			}
+		}
+		out = append(out, SidebarTab{
+			Key:     t.key,
+			Kind:    tabKind(t.key),
+			Project: tabProject(t.key),
+			Device:  t.device,
+			Label:   label,
+		})
+	}
+	return out
+}
+
+// ActiveTab is the key of the sidebar tab currently shown.
+func (e *Editor) ActiveTab() string { return e.tab.Get() }
+
+// SelectTab switches the sidebar to the tab with key, saving changes to the
+// open document first; it returns false when saving fails.
+func (e *Editor) SelectTab(key string) bool { return e.showTab(key) }
+
 // sideTabs are the icons atop the sidebar switching between its tabs,
 // while it has several.
 func sideTabs(cx *core.Scope, e *Editor) core.Node {
 	tr := locales.For(cx)
-	label := func(t sideTab, tabs []sideTab) string {
-		switch t.key {
-		case tabViews:
-			return tr.Views()
-		case tabComponents:
-			return tr.Components()
-		case tabFlows:
-			return tr.Flows()
-		}
-		// Platforms go by their devices, unless two share one.
-		shared := slices.ContainsFunc(tabs, func(o sideTab) bool {
-			return o.key != t.key && strings.HasPrefix(o.key, tabScreens) && o.device == t.device
-		})
-		switch sub := tabProject(t.key); {
-		case shared && sub != "":
-			return sub
-		case shared:
-			return tr.Screens()
-		case t.device == "desktop":
-			return tr.DesktopScreens()
-		case t.device == "tablet":
-			return tr.TabletScreens()
-		}
-		return tr.PhoneScreens()
-	}
-	icon := func(t sideTab) func() *core.SVG {
-		switch t.key {
+	icon := func(t SidebarTab) func() *core.SVG {
+		switch t.Key {
 		case tabViews:
 			return lucide.PanelsTopLeft
 		case tabComponents:
@@ -246,22 +300,21 @@ func sideTabs(cx *core.Scope, e *Editor) core.Node {
 		case tabFlows:
 			return lucide.Workflow
 		}
-		return deviceIcon(t.device)
+		return deviceIcon(t.Device)
 	}
 	return core.Show{When: func() bool { return len(e.tabs.Get()) > 1 }, Then: func(*core.Scope) core.Node {
 		return ui.Tabs[string]{Variant: ui.TabsSegmented, Equal: true, Label: tr.Projects(), TestID: "sidebar-tabs",
 			Style: core.Style{Margin: core.Edges{Left: 12, Right: 12, Bottom: 8}},
 			OptionsFunc: func() []ui.Option[string] {
-				tabs := e.tabs.Get()
-				var options []ui.Option[string]
+				tabs := e.Tabs(cx)
+				options := make([]ui.Option[string], 0, len(tabs))
 				for _, t := range tabs {
-					text := label(t, tabs)
-					options = append(options, ui.Option[string]{Value: t.key, Label: text, TestID: "tab-" + strings.TrimSuffix(strings.ReplaceAll(t.key, ":", "-"), "-"),
-						Content: ui.Tooltip{Text: text, Placement: core.PlaceBottom, Trigger: ui.Icon(icon(t), 16, ui.Inherited)}})
+					options = append(options, ui.Option[string]{Value: t.Key, Label: t.Label, TestID: "tab-" + strings.TrimSuffix(strings.ReplaceAll(t.Key, ":", "-"), "-"),
+						Content: ui.Tooltip{Text: t.Label, Placement: core.PlaceBottom, Trigger: ui.Icon(icon(t), 16, ui.Inherited)}})
 				}
 				return options
 			},
-			Value:    e.tab.Get,
-			OnChange: func(key string) { e.showTab(key) }}
+			Value:    e.ActiveTab,
+			OnChange: func(key string) { e.SelectTab(key) }}
 	}}
 }

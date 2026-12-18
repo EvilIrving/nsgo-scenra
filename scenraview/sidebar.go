@@ -1,7 +1,6 @@
 package scenraview
 
 import (
-	"path/filepath"
 	"slices"
 	"strconv"
 
@@ -33,15 +32,117 @@ func deviceIcon(device string) func() *core.SVG {
 	return lucide.Smartphone
 }
 
+// SidebarEntry is a Scenra file listed in the active sidebar tab.
+type SidebarEntry struct {
+	Path   string
+	Full   string
+	Name   string
+	Group  string
+	Kind   flowfile.Kind
+	Device string
+	IsView bool
+}
+
+// SidebarGroup is a named group of files in the active sidebar tab, with Name
+// "" for ungrouped files.
+type SidebarGroup struct {
+	Name  string
+	Files []SidebarEntry
+}
+
+// SidebarGroups are the grouped, localized entries for the active sidebar tab.
+func (e *Editor) SidebarGroups(cx *core.Scope) []SidebarGroup {
+	folder := e.folder.Get()
+	root := e.root.Get()
+	t := e.treeFor(folder)
+	gs := groupFiles(localized(tabFiles(e.tab.Get(), e.files.Get()), e.assets.Get(), i18n.Language(cx)))
+	out := make([]SidebarGroup, 0, len(gs))
+	for _, g := range gs {
+		files := make([]SidebarEntry, 0, len(g.files))
+		for _, en := range g.files {
+			group, name := groupOf(en.title())
+			full := en.path
+			if folder != "" && root != "" {
+				if r, ok := t.rel(folder, t.joinRel(root, en.path)); ok {
+					full = r
+				}
+			}
+			files = append(files, SidebarEntry{
+				Path:   en.path,
+				Full:   full,
+				Name:   name,
+				Group:  group,
+				Kind:   en.kind,
+				Device: en.screen().Device,
+				IsView: isViewFile(en.path),
+			})
+		}
+		out = append(out, SidebarGroup{Name: g.name, Files: files})
+	}
+	return out
+}
+
+// ShowsVariables reports whether the sidebar shows the variables row for the
+// active tab: atop the components, or atop the folder's own files when it has
+// no components tab.
+func (e *Editor) ShowsVariables() bool {
+	if !e.HasVariables() {
+		return false
+	}
+	key := e.tab.Get()
+	return key == tabComponents || tabProject(key) == "" && !slices.ContainsFunc(e.tabs.Get(), func(t sideTab) bool { return t.key == tabComponents })
+}
+
+// VariableCount is the number of variables in the open project's variables.yaml.
+func (e *Editor) VariableCount() int {
+	if v := e.assets.Get().variables(); v != nil {
+		return len(v.Names)
+	}
+	return 0
+}
+
+// SelectedEntry is the path of the open file relative to the active project
+// root with slashes, or "" when no file is open or a page such as Variables or
+// Components covers it.
+func (e *Editor) SelectedEntry() string {
+	if e.page.Get() != "" {
+		return ""
+	}
+	d := e.cur()
+	if d == e.blank {
+		return ""
+	}
+	return e.relTo(e.root.Get(), d.path)
+}
+
+// EntryPath is the full path of rel in the active project: an OS path on the
+// local disk, or a slash-separated path in Options.Files.
+func (e *Editor) EntryPath(rel string) string {
+	root := e.root.GetUntracked()
+	if root == "" {
+		return ""
+	}
+	return e.tree().joinRel(root, rel)
+}
+
+// OpenEntry opens the file at rel relative to the active project root. If that
+// file is already open while a page such as Variables or Components covers it,
+// OpenEntry clears the page to return to the file.
+func (e *Editor) OpenEntry(rel string) {
+	if path := e.EntryPath(rel); path != "" {
+		e.open(path)
+	}
+}
+
 // entryIcon is the icon of a file of the tree: a view's, its design's
 // device, a component's, a flow's, or one of a file that does not parse.
-func entryIcon(en entry) func() *core.SVG {
-	switch en.kind {
+func entryIcon(en SidebarEntry) func() *core.SVG {
+	switch en.Kind {
 	case flowfile.Design:
-		if isViewFile(en.path) {
+		if en.IsView {
 			return lucide.PanelsTopLeft
 		}
-		return deviceIcon(en.screen().Device)
+		return deviceIcon(en.Device)
 	case flowfile.Component:
 		return lucide.Component
 	case flowfile.Chart:
@@ -61,17 +162,17 @@ const variablesItem = "\x00variables"
 func sidebar(cx *core.Scope, e *Editor, floating bool) core.Node {
 	tr := locales.For(cx)
 	colors := ui.ColorsOf(cx)
-	groups := core.NewMemoFunc(cx, func() []fileGroup {
-		return groupFiles(localized(tabFiles(e.tab.Get(), e.files.Get()), e.assets.Get(), i18n.Language(cx)))
-	}, func(a, b []fileGroup) bool { return false })
-	row := func(cx *core.Scope, en entry, name string) core.Node {
+	groups := core.NewMemoFunc(cx, func() []SidebarGroup {
+		return e.SidebarGroups(cx)
+	}, func(a, b []SidebarGroup) bool { return false })
+	row := func(cx *core.Scope, en SidebarEntry) core.Node {
 		return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 			Children: []core.Node{
 				ui.IconOf(entryIcon(en), 14, colors.Muted),
-				core.Text{Content: name, MaxLines: 1,
+				core.Text{Content: en.Name, MaxLines: 1,
 					Style: ui.TypeBody.Merge(core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
 				core.View{Style: core.Style{FlexGrow: 1}},
-				changeCounts(cx, func() (change, bool) { c, ok := e.changes.Get()[en.path]; return c, ok }),
+				changeCounts(cx, func() (change, bool) { c, ok := e.changes.Get()[en.Path]; return c, ok }),
 			}}
 	}
 	variables := ui.SidebarItem{ID: variablesItem, Text: tr.Variables(), TestID: "sidebar-variables",
@@ -81,35 +182,25 @@ func sidebar(cx *core.Scope, e *Editor, floating bool) core.Node {
 				core.Text{Content: tr.Variables(), MaxLines: 1, Style: ui.TypeBody.Merge(core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}),
 					StyleFunc: ui.Colored(colors.Text)},
 				core.View{Style: core.Style{FlexGrow: 1}},
-				core.Text{ContentFunc: func() string { return strconv.Itoa(len(e.assets.Get().variables().Names)) },
+				core.Text{ContentFunc: func() string { return strconv.Itoa(e.VariableCount()) },
 					Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
 			}}}
-	// The variables show atop the components, or atop the folder's own
-	// files when it has none.
-	showsVariables := func() bool {
-		if !e.HasVariables() {
-			return false
-		}
-		key := e.tab.Get()
-		return key == tabComponents || tabProject(key) == "" && !slices.ContainsFunc(e.tabs.Get(), func(t sideTab) bool { return t.key == tabComponents })
-	}
 	sections := func() []ui.SidebarSection {
 		gs := groups.Get()
 		out := []ui.SidebarSection{{TestID: "files-top"}}
-		if showsVariables() {
+		if e.ShowsVariables() {
 			out[0].Items = append(out[0].Items, variables)
 		}
 		for _, g := range gs {
 			var items []ui.SidebarItem
-			for _, en := range g.files {
-				_, name := groupOf(en.title())
-				items = append(items, ui.SidebarItem{ID: en.path, Text: name, TestID: "file", Content: row(cx, en, name), Menu: fileMenu(cx, e, en.path)})
+			for _, en := range g.Files {
+				items = append(items, ui.SidebarItem{ID: en.Path, Text: en.Name, TestID: "file", Content: row(cx, en), Menu: fileMenu(cx, e, en.Path)})
 			}
-			if g.name == "" {
+			if g.Name == "" {
 				out[0].Items = append(out[0].Items, items...)
 				continue
 			}
-			out = append(out, ui.SidebarSection{Title: g.name, Items: items, Collapsible: true, TestID: "group-" + g.name})
+			out = append(out, ui.SidebarSection{Title: g.Name, Items: items, Collapsible: true, TestID: "group-" + g.Name})
 		}
 		if len(out) == 1 && len(out[0].Items) == 0 {
 			note := tr.FilesEmpty()
@@ -132,21 +223,17 @@ func sidebar(cx *core.Scope, e *Editor, floating bool) core.Node {
 	// The list marks the file shown or the variables while they show, and
 	// choosing a file shows it.
 	selected := func() string {
-		d := e.cur()
 		if e.page.Get() == pageVariables {
 			return variablesItem
 		}
-		if d == e.blank {
-			return ""
-		}
-		return e.rel(d.path)
+		return e.SelectedEntry()
 	}
 	choose := func(id string) {
 		if id == variablesItem {
 			e.ShowVariables()
 			return
 		}
-		e.open(filepath.Join(e.root.GetUntracked(), filepath.FromSlash(id)))
+		e.OpenEntry(id)
 	}
 	files := core.View{Style: ui.FillRest, Children: []core.Node{
 		sideTabs(cx, e),
@@ -184,26 +271,28 @@ func sidebar(cx *core.Scope, e *Editor, floating bool) core.Node {
 // fileMenu is the context menu of the file at rel, relative to the open project with slashes: showing it in the platform's file manager, and copying its path, relative to the folder open, as the assistant names it.
 func fileMenu(cx *core.Scope, e *Editor, rel string) []core.Node {
 	tr := locales.For(cx)
-	path := func() string { return filepath.Join(e.root.GetUntracked(), filepath.FromSlash(rel)) }
-	reveal := tr.ShowInFileManager()
-	switch cx.Env().OS() {
-	case core.OSMacOS:
-		reveal = tr.RevealInFinder()
-	case core.OSWindows:
-		reveal = tr.ShowInExplorer()
-	}
-	return []core.Node{
-		ui.MenuItem{Text: reveal, Icon: lucide.FolderOpen, TestID: "file-reveal", OnSelect: func() {
+	path := func() string { return e.EntryPath(rel) }
+	var items []core.Node
+	if e.opts.Files == nil {
+		reveal := tr.ShowInFileManager()
+		switch cx.Env().OS() {
+		case core.OSMacOS:
+			reveal = tr.RevealInFinder()
+		case core.OSWindows:
+			reveal = tr.ShowInExplorer()
+		}
+		items = append(items, ui.MenuItem{Text: reveal, Icon: lucide.FolderOpen, TestID: "file-reveal", OnSelect: func() {
 			desktop.RevealFile(cx, path(), func(err error) {
 				if err != nil {
 					e.toasts.Show(ui.ToastContent{Type: ui.ToastError, Title: tr.RevealFailed(err.Error())})
 				}
 			})
-		}},
-		ui.MenuItem{Text: tr.CopyPath(), Icon: lucide.Copy, TestID: "file-copy-path", OnSelect: func() {
-			cx.SetClipboard(e.relTo(e.folder.GetUntracked(), path()))
-		}},
+		}})
 	}
+	items = append(items, ui.MenuItem{Text: tr.CopyPath(), Icon: lucide.Copy, TestID: "file-copy-path", OnSelect: func() {
+		cx.SetClipboard(e.relTo(e.folder.GetUntracked(), path()))
+	}})
+	return items
 }
 
 // changeCounts are the lines a file added and removed since the last

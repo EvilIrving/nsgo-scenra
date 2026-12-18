@@ -19,21 +19,17 @@ import (
 )
 
 // watchEvery is how often the editor looks whether the open files
-// changed, as agents write them.
-const watchEvery = 250 * time.Millisecond
+// changed, as agents write them; fsWatchEvery is the gentler interval
+// used when reading from Options.Files so remote filesystems are not spammed.
+const (
+	watchEvery   = 250 * time.Millisecond
+	fsWatchEvery = 2 * time.Second
+)
 
 // stamp tells a file's versions apart.
 type stamp struct {
 	size int64
 	mod  time.Time
-}
-
-func stampOf(path string) stamp {
-	info, err := os.Stat(path)
-	if err != nil {
-		return stamp{}
-	}
-	return stamp{info.Size(), info.ModTime()}
 }
 
 // diffEvery is how often the editor asks Git what changed in the open
@@ -57,8 +53,54 @@ func sameScanCache(a, b map[string]scanned) bool {
 func (e *Editor) watch() {
 	done := make(chan struct{})
 	e.cx.Cleanup(func() { close(done) })
+	interval, scanMod := watchEvery, scanEvery
+	if e.opts.Files != nil {
+		interval, scanMod = fsWatchEvery, 1
+	}
+	checkShown := func() {
+		e.mu.Lock()
+		doc, path, prev, wasGone, dir := e.shownDoc, e.shownPath, e.shownStamp, e.shownGone, e.scanning
+		e.mu.Unlock()
+		if doc == nil || path == "" {
+			return
+		}
+		t := e.treeFor(dir)
+		info, err := t.statInfo(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			e.cx.Post(func() {
+				if e.shown() == doc {
+					e.lost(doc)
+				}
+			})
+			return
+		}
+		if err != nil {
+			return
+		}
+		now := stamp{info.Size(), info.ModTime()}
+		if now == prev || now == (stamp{}) {
+			if wasGone {
+				e.cx.Post(func() {
+					if e.shown() == doc {
+						doc.gone = false
+						e.setShownGone(doc, false)
+					}
+				})
+			}
+			return
+		}
+		data, err := t.readFile(path)
+		if err != nil {
+			return
+		}
+		e.cx.Post(func() {
+			if e.shown() == doc {
+				e.applyReload(doc, now, data)
+			}
+		})
+	}
 	go func() {
-		tick := time.NewTicker(watchEvery)
+		tick := time.NewTicker(interval)
 		defer tick.Stop()
 		var prevCache map[string]scanned
 		var prevNested []string
@@ -72,12 +114,13 @@ func (e *Editor) watch() {
 			case <-done:
 				return
 			case <-tick.C:
-				e.cx.Post(func() { e.reload(e.shown()) })
-				if ticks++; ticks%scanEvery != 0 {
+				checkShown()
+				if ticks++; ticks%scanMod != 0 {
 					continue
 				}
 			case <-e.rescan:
 				forced = true
+				checkShown()
 			}
 			e.mu.Lock()
 			dir, sub, cache := e.scanning, e.sub, e.scanCache
@@ -85,19 +128,21 @@ func (e *Editor) watch() {
 			if dir == "" {
 				continue
 			}
-			root := projectRoot(dir, sub)
-			files, parts, pics, nextCache, docs, nested := tree{bound: dir}.scan(root, cache)
+			t := e.treeFor(dir)
+			root := t.projectRoot(dir, sub)
+			files, parts, pics, nextCache, docs, nested := t.scan(root, cache)
 			e.mu.Lock()
 			if e.scanning == dir && e.sub == sub {
 				e.scanCache = nextCache
 			}
 			e.mu.Unlock()
-			tabs := tabsOf(projectDir(dir), projectsIn(projectDir(dir)))
+			proj := t.projectDir(dir)
+			tabs := t.tabsOf(proj, t.projectsIn(proj))
 			first := root != last
 			last = root
 			// Git runs less often than the scan, as commits change what
-			// it tells without changing the files.
-			if first || time.Since(diffed) >= diffEvery {
+			// it tells without changing the files; never on Options.Files.
+			if e.opts.Files == nil && (first || time.Since(diffed) >= diffEvery) {
 				diffs, diffed = gitChanges(root), time.Now()
 			}
 			if !first && !forced &&
@@ -118,7 +163,8 @@ func (e *Editor) watch() {
 // or writing it.
 func (d *document) mark() {
 	if d.path != "" {
-		d.stamp = stampOf(d.path)
+		st, _ := d.e.tree().stat(d.path)
+		d.setStamp(st)
 	}
 }
 
@@ -134,12 +180,14 @@ func (e *Editor) reload(d *document) {
 	if path == "" {
 		return
 	}
-	info, err := os.Stat(path)
+	t := e.tree()
+	info, err := t.statInfo(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		e.lost(d)
 		return
 	}
 	d.gone = false
+	e.setShownGone(d, false)
 	if d.dirty.GetUntracked() || err != nil {
 		return
 	}
@@ -147,11 +195,25 @@ func (e *Editor) reload(d *document) {
 	if now == d.stamp || now == (stamp{}) {
 		return
 	}
-	d.stamp = now
-	data, err := os.ReadFile(path)
+	data, err := t.readFile(path)
 	if err != nil {
 		return
 	}
+	e.applyReload(d, now, data)
+}
+
+// applyReload applies file bytes read at stamp now to document d on the UI
+// goroutine.
+func (e *Editor) applyReload(d *document, now stamp, data []byte) {
+	d.gone = false
+	e.setShownGone(d, false)
+	if d.dirty.GetUntracked() {
+		return
+	}
+	if now == d.stamp || now == (stamp{}) {
+		return
+	}
+	d.setStamp(now)
 	f, err := flowfile.Parse(string(data))
 	unread := core.Untracked(e.cx, d.unread)
 	if err != nil {
@@ -189,12 +251,13 @@ func (e *Editor) lost(d *document) {
 		return
 	}
 	d.gone = true
+	e.setShownGone(d, true)
 	tr := locales.For(e.cx)
 	name := keyName(d.name())
 	if !d.dirty.GetUntracked() {
 		e.cx.Batch(func() {
 			e.setTrail(nil)
-			e.active.Set(nil)
+			e.setActive(nil)
 		})
 		e.toasts.Show(ui.ToastContent{Type: ui.ToastWarning, Title: tr.FileGone(name)})
 		return
@@ -251,7 +314,7 @@ func (e *Editor) write(path string, data []byte) (string, bool, error) {
 	}
 	if d.path == abs {
 		// The file's stamp may not change within the clock's resolution, so it reads again whatever it holds.
-		d.stamp = stamp{}
+		d.setStamp(stamp{})
 		e.reload(d)
 	}
 	e.scanNow()
@@ -503,11 +566,12 @@ func (e *Editor) readFolder(dir string) (string, []fileView, components, assets)
 	// What the agent just wrote counts.
 	e.reload(e.shown())
 	sub := e.project.GetUntracked()
-	root := projectRoot(dir, sub)
+	t := e.treeFor(dir)
+	root := t.projectRoot(dir, sub)
 	e.mu.Lock()
 	cache := e.scanCache
 	e.mu.Unlock()
-	found, parts, pics, nextCache, docs, nested := tree{bound: dir}.scan(root, cache)
+	found, parts, pics, nextCache, docs, nested := t.scan(root, cache)
 	e.mu.Lock()
 	if e.scanning == dir && e.sub == sub {
 		e.scanCache = nextCache
@@ -516,7 +580,7 @@ func (e *Editor) readFolder(dir string) (string, []fileView, components, assets)
 	e.scannedFiles(dir, sub, root, found, nested, nil, parts, docs, pics, e.changes.GetUntracked(), false)
 	shown := e.shown()
 	for _, en := range found {
-		path := filepath.Join(root, filepath.FromSlash(en.path))
+		path := t.joinRel(root, en.path)
 		fv := fileView{path: en.path}
 		if c, ok := nextCache[path]; ok {
 			if c.file != nil {
@@ -525,7 +589,7 @@ func (e *Editor) readFolder(dir string) (string, []fileView, components, assets)
 				fv.broken = c.err
 			}
 		} else {
-			fv = fileViewOf(root, en)
+			fv = t.fileViewOf(root, en)
 		}
 		if shown.path == path {
 			at := shown.at()
@@ -538,9 +602,11 @@ func (e *Editor) readFolder(dir string) (string, []fileView, components, assets)
 
 // fileViewOf is the Scenra file en a scan of root found, as the server
 // tells of it, read from the device.
-func fileViewOf(root string, en entry) fileView {
+func fileViewOf(root string, en entry) fileView { return disk.fileViewOf(root, en) }
+
+func (t tree) fileViewOf(root string, en entry) fileView {
 	fv := fileView{path: en.path}
-	if f, err := readFile(filepath.Join(root, filepath.FromSlash(en.path))); err != nil {
+	if f, err := t.readFlow(t.joinRel(root, en.path)); err != nil {
 		fv.broken = err.Error()
 	} else {
 		fv.file = f

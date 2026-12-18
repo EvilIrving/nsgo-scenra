@@ -2,7 +2,6 @@ package scenraview
 
 import (
 	"maps"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -505,7 +504,7 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 		if !ok || part.Path == "" {
 			return false
 		}
-		e.open(filepath.Join(e.root.GetUntracked(), filepath.FromSlash(part.Path)))
+		e.open(e.tree().joinRel(e.root.GetUntracked(), part.Path))
 		return true
 	}
 	// mark outlines the element at path, its line width points on screen

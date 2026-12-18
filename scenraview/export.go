@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"math"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -140,8 +141,8 @@ func (e *Editor) currentTarget(d *document, screenIdx int) (layoutTarget, bool) 
 	f := d.doc.GetUntracked()
 	rel := d.path
 	if root := e.root.GetUntracked(); root != "" {
-		if r, err := filepath.Rel(root, d.path); err == nil {
-			rel = filepath.ToSlash(r)
+		if r, ok := e.tree().rel(root, d.path); ok {
+			rel = r
 		}
 	}
 	targets := targetsOf(rel, f, e.allDesigns())
@@ -549,7 +550,7 @@ func (e *Editor) captureUnseen(size core.Size, build func(wcx *core.Scope, ref *
 }
 
 func exportFileStem(docPath string, f flowfile.File, index int, element string) string {
-	base := strings.TrimSuffix(filepath.Base(docPath), ".scenra")
+	base := strings.TrimSuffix(pathpkg.Base(filepath.ToSlash(docPath)), ".scenra")
 	if base == "" {
 		base = "scenra"
 	}

@@ -62,6 +62,10 @@ type Options struct {
 	// one Remember kept, as an app showing an editor per folder, such as
 	// in tabs, gives each its own and keeps them itself.
 	Folder string
+	// Files, when set, holds the project in place of the local disk, which
+	// the editor then never reads or writes; Folder is then a slash-separated
+	// path in Files, "" or "." for its top.
+	Files fs.FS
 	// Models, when set, draws the 3D models of designs, which the user can turn then; without it they are placeholders.
 	Models Models
 	// OnSend, when set, hears of each message sent to the assistant.
@@ -232,10 +236,15 @@ type Editor struct {
 	// scanning is the folder the scan reads and sub the project in it
 	// shown, shared with its goroutine, and rescan asks it to read the
 	// folder now.
+	scanned       *core.Signal[bool]
 	mu            sync.Mutex
 	scanning, sub string
 	scans         int
 	scanCache     map[string]scanned
+	shownDoc      *document
+	shownPath     string
+	shownStamp    stamp
+	shownGone     bool
 	rescan        chan struct{}
 }
 
@@ -251,7 +260,7 @@ func New(cx *core.Scope, opts Options) *Editor {
 		changes: core.NewSignalFunc(cx, changes(nil), sameChanges),
 		active:  core.NewSignal[*document](cx, nil),
 		camera:  &camera.State{}, toasts: toasts, reloads: core.NewSignal(cx, 0), panelsHidden: core.NewSignal(cx, false), insets: core.NewSignal(cx, core.Edges{}), covered: core.NewSignal(cx, core.Points(0)), trailed: core.NewSignal(cx, 0), sidebarWidth: core.NewSignal(cx, core.Points(sidebarWidth)), inspectorWidth: core.NewSignal(cx, core.Points(inspectorWidth)), layersHeight: core.NewSignal(cx, core.Points(layersHeight)), outlinesHidden: core.NewSignal(cx, false), wireframe: core.NewSignal(cx, false), designLocale: core.NewSignal(cx, ""), designTheme: core.NewSignal(cx, core.AppearanceSystem), rescan: make(chan struct{}, 1),
-		focus: core.NewSignal(cx, focusing{}), page: core.NewSignal(cx, ""), probe: core.NewSignal[*probe](cx, nil)}
+		focus: core.NewSignal(cx, focusing{}), page: core.NewSignal(cx, ""), probe: core.NewSignal[*probe](cx, nil), scanned: core.NewSignal(cx, false)}
 	e.langs = core.NewMemoFunc(cx, func() []string { return e.assets.Get().languages() }, slices.Equal[[]string])
 	e.blank = e.newDocument(flowfile.File{}, "")
 	if opts.Server != nil {
@@ -265,7 +274,7 @@ func New(cx *core.Scope, opts Options) *Editor {
 		cx.Post(e.camera.Fit)
 	})
 	if opts.Remember != "" {
-		if opts.Folder == "" {
+		if opts.Folder == "" && opts.Files == nil {
 			e.remember(opts.Remember+".folder", opts.Remember+".file")
 		}
 		e.rememberOutlines(opts.Remember + ".outlines")
@@ -290,8 +299,49 @@ func New(cx *core.Scope, opts Options) *Editor {
 	}
 	if opts.Folder != "" {
 		e.setFolder(opts.Folder)
+	} else if opts.Files != nil {
+		e.setFolder(".")
 	}
 	return e
+}
+
+// tree is the file tree the editor reads from, bounded to the open folder.
+func (e *Editor) tree() tree { return e.treeFor(e.folder.GetUntracked()) }
+
+// treeFor is the file tree the editor reads from, bounded to dir.
+func (e *Editor) treeFor(dir string) tree { return tree{files: e.opts.Files, bound: dir} }
+
+// setActive sets the active document and mirrors its path and stamp under e.mu
+// so watch can poll it off the UI goroutine.
+func (e *Editor) setActive(d *document) {
+	e.mu.Lock()
+	e.shownDoc = d
+	if d != nil {
+		e.shownPath, e.shownStamp, e.shownGone = d.path, d.stamp, d.gone
+	} else {
+		e.shownPath, e.shownStamp, e.shownGone = "", stamp{}, false
+	}
+	e.mu.Unlock()
+	e.active.Set(d)
+}
+
+func (e *Editor) setShownGone(d *document, gone bool) {
+	e.mu.Lock()
+	if e.shownDoc == d {
+		e.shownGone = gone
+	}
+	e.mu.Unlock()
+}
+
+func (d *document) setStamp(st stamp) {
+	d.stamp = st
+	if d.e != nil {
+		d.e.mu.Lock()
+		if d.e.shownDoc == d {
+			d.e.shownStamp = st
+		}
+		d.e.mu.Unlock()
+	}
 }
 
 // ID names the editor to agents, which the Server's tools take to tell
@@ -435,24 +485,28 @@ func (e *Editor) restore(folderKey, fileKey string) {
 	}
 	e.follow(path)
 	if d, err := e.load(path); err == nil {
-		e.active.Set(d)
+		e.setActive(d)
 	}
 }
 
 // readFile reads the Scenra file at path.
-func readFile(path string) (flowfile.File, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return flowfile.File{}, err
-	}
-	return flowfile.Parse(string(data))
-}
+func readFile(path string) (flowfile.File, error) { return disk.readFlow(path) }
 
 // load is a document of the Scenra file at path, broken when the file
 // does not parse, so the user can have it fixed; it fails only when the
 // file cannot be read.
 func (e *Editor) load(path string) (*document, error) {
-	data, err := os.ReadFile(path)
+	if e.opts.Files != nil {
+		e.mu.Lock()
+		c, ok := e.scanCache[path]
+		e.mu.Unlock()
+		if ok && c.file != nil {
+			d := e.makeDocument(*c.file, path)
+			d.stamp = c.stamp
+			return d, nil
+		}
+	}
+	data, err := e.tree().readFile(path)
 	if err != nil {
 		return nil, err
 	}
@@ -465,14 +519,19 @@ func (e *Editor) load(path string) (*document, error) {
 	return d, nil
 }
 
-// newDocument is a document of f, from the file at path.
-func (e *Editor) newDocument(f flowfile.File, path string) *document {
+// makeDocument constructs a document of f from path without stating it.
+func (e *Editor) makeDocument(f flowfile.File, path string) *document {
 	cx := e.cx
 	never := func(a, b flowfile.File) bool { return false }
 	stacks := func(a, b []flowfile.File) bool { return false }
-	d := &document{e: e, doc: core.NewSignalFunc(cx, f, never), path: path, dirty: core.NewSignal(cx, false),
+	return &document{e: e, doc: core.NewSignalFunc(cx, f, never), path: path, dirty: core.NewSignal(cx, false),
 		selected: core.NewSignal(cx, ""), element: core.NewSignal(cx, ""), broken: core.NewSignal(cx, ""),
 		undos: core.NewSignalFunc(cx, []flowfile.File(nil), stacks), redos: core.NewSignalFunc(cx, []flowfile.File(nil), stacks)}
+}
+
+// newDocument is a document of f, from the file at path.
+func (e *Editor) newDocument(f flowfile.File, path string) *document {
+	d := e.makeDocument(f, path)
 	d.mark()
 	return d
 }
@@ -495,7 +554,7 @@ func (e *Editor) empty() bool { return e.active.Get() == nil }
 // show shows d in place of the document shown, whole.
 func (e *Editor) show(d *document) {
 	e.cx.Batch(func() {
-		e.active.Set(d)
+		e.setActive(d)
 		e.page.Set("")
 		e.focusOn("")
 	})
@@ -514,8 +573,9 @@ func (e *Editor) inside(path string) bool {
 	if dir == "" {
 		return false
 	}
-	rel, err := filepath.Rel(dir, path)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && nestedIn(dir, filepath.ToSlash(rel)) == ""
+	t := e.tree()
+	rel, ok := t.rel(dir, path)
+	return ok && rel != ".." && !strings.HasPrefix(rel, "../") && t.nestedIn(dir, rel) == ""
 }
 
 // rel is path relative to the open project, with slashes.
@@ -523,26 +583,25 @@ func (e *Editor) rel(path string) string { return e.relTo(e.root.GetUntracked(),
 
 // relTo is path relative to dir, with slashes.
 func (e *Editor) relTo(dir, path string) string {
-	rel, err := filepath.Rel(dir, path)
-	if err != nil {
+	rel, ok := e.tree().rel(dir, path)
+	if !ok {
 		return path
 	}
-	return filepath.ToSlash(rel)
+	return rel
 }
 
 // setFolder opens the folder at dir, whose project's files the scan
 // finds.
 func (e *Editor) setFolder(dir string) {
-	if abs, err := filepath.Abs(dir); err == nil {
-		dir = abs
-	}
+	dir = e.treeFor(dir).abs(dir)
+	t := e.treeFor(dir)
 	e.mu.Lock()
 	e.scanning, e.sub, e.scanCache = dir, "", nil
 	e.mu.Unlock()
 	e.lastShown = nil
 	e.cx.Batch(func() {
 		e.folder.Set(dir)
-		e.root.Set(projectDir(dir))
+		e.root.Set(t.projectDir(dir))
 		e.project.Set("")
 		e.tab.Set(screensTab(""))
 		e.tabs.Set(nil)
@@ -552,6 +611,7 @@ func (e *Editor) setFolder(dir string) {
 		e.designs.Set(nil)
 		e.assets.Set(nil)
 		e.changes.Set(nil)
+		e.scanned.Set(false)
 	})
 	e.scanNow()
 }
@@ -560,7 +620,7 @@ func (e *Editor) setFolder(dir string) {
 // changes of the document shown are saved; the open folder stays when
 // saving fails.
 func (e *Editor) openFolder(dir string) bool {
-	if abs, err := filepath.Abs(dir); err == nil && abs == e.folder.GetUntracked() {
+	if e.treeFor(dir).abs(dir) == e.folder.GetUntracked() {
 		return true
 	}
 	if !e.SaveChanges() {
@@ -568,7 +628,7 @@ func (e *Editor) openFolder(dir string) bool {
 	}
 	e.setTrail(nil)
 	e.cx.Batch(func() {
-		e.active.Set(nil)
+		e.setActive(nil)
 		e.page.Set("")
 		e.setFolder(dir)
 	})
@@ -582,9 +642,10 @@ func (e *Editor) setProject(sub string) {
 	e.mu.Lock()
 	e.sub = sub
 	e.mu.Unlock()
+	dir := e.folder.GetUntracked()
 	e.cx.Batch(func() {
 		e.project.Set(sub)
-		e.root.Set(projectRoot(e.folder.GetUntracked(), sub))
+		e.root.Set(e.treeFor(dir).projectRoot(dir, sub))
 		e.files.Set(nil)
 		e.nested.Set(nil)
 		e.parts.Set(nil)
@@ -603,7 +664,8 @@ func (e *Editor) projectOf(path string) (string, bool) {
 	if dir == "" || path == "" {
 		return "", false
 	}
-	return projectHolding(projectDir(dir), path)
+	t := e.treeFor(dir)
+	return t.projectHolding(t.projectDir(dir), path)
 }
 
 // OpenFolder asks for a folder and opens it.
@@ -632,10 +694,9 @@ func ProjectOf(path string) string {
 // OpenPath opens the folder at path, or shows the Scenra file at path,
 // opening the project holding it first when it is not in the open one.
 func (e *Editor) OpenPath(path string) error {
-	if abs, err := filepath.Abs(path); err == nil {
-		path = abs
-	}
-	info, err := os.Stat(path)
+	t := e.tree()
+	path = t.abs(path)
+	info, err := t.statInfo(path)
 	if err != nil {
 		return err
 	}
@@ -647,7 +708,7 @@ func (e *Editor) OpenPath(path string) error {
 	if err != nil {
 		return err
 	}
-	if _, ok := e.projectOf(path); !ok && !e.openFolder(ProjectOf(path)) {
+	if _, ok := e.projectOf(path); !ok && !e.openFolder(t.projectOfFile(path)) {
 		return nil
 	}
 	e.setTrail(nil)
@@ -707,26 +768,22 @@ func (e *Editor) designFile(name string) string {
 // else a screen of a project nested in it, which its views fill.
 func (e *Editor) designPath(name string) string {
 	root := e.root.GetUntracked()
-	own := filepath.Join(root, filepath.FromSlash(e.designFile(name)))
-	if _, err := os.Stat(own); err == nil {
+	t := e.tree()
+	own := t.joinRel(root, e.designFile(name))
+	if t.exists(own) {
 		return own
 	}
-	for up := parentProject(root); up != ""; up = parentProject(up) {
-		if p := filepath.Join(up, filepath.FromSlash(viewPath(name))); fileExists(p) {
+	for up := t.parentProject(root); up != ""; up = t.parentProject(up) {
+		if p := t.joinRel(up, viewPath(name)); t.fileExists(p) {
 			return p
 		}
 	}
 	for _, rel := range e.nested.GetUntracked() {
-		if p := filepath.Join(root, filepath.FromSlash(rel), name+".scenra"); fileExists(p) {
+		if p := t.joinRel(root, rel+"/"+name+".scenra"); t.fileExists(p) {
 			return p
 		}
 	}
 	return own
-}
-
-func fileExists(p string) bool {
-	info, err := os.Stat(p)
-	return err == nil && !info.IsDir()
 }
 
 // tapOpen shows the design t opens, as a tap in the design at index
@@ -816,7 +873,7 @@ func (d *document) name() string {
 	if d.path == "" {
 		return ""
 	}
-	return filepath.Base(d.path)
+	return d.e.tree().base(d.path)
 }
 
 // unread says the document's file never parsed, so it holds nothing to
@@ -1011,12 +1068,18 @@ func (e *Editor) Redo() { e.shown().redo() }
 // SaveChanges saves the changes of the document shown, and says none
 // are left unsaved.
 func (e *Editor) SaveChanges() bool {
+	if e.opts.Files != nil {
+		return true
+	}
 	d := e.shown()
 	return !d.dirty.GetUntracked() || d.gone || e.save(d)
 }
 
 // Save writes the document shown to its file.
 func (e *Editor) Save() {
+	if e.opts.Files != nil {
+		return
+	}
 	if !e.empty() && !core.Untracked(e.cx, e.shown().unread) && e.save(e.shown()) {
 		e.toasts.Show(ui.ToastContent{Type: ui.ToastSuccess, Title: locales.For(e.cx).Saved()})
 	}
@@ -1098,15 +1161,19 @@ func (e *Editor) Path() string { return e.cur().path }
 // Contains says path is in the open folder's project or one nested in
 // it, where OpenPath shows a file without opening another folder.
 func (e *Editor) Contains(path string) bool {
-	if abs, err := filepath.Abs(path); err == nil {
-		path = abs
-	}
+	path = e.tree().abs(path)
 	if e.root.Get() == "" {
 		return false
 	}
 	_, ok := e.projectOf(path)
 	return ok
 }
+
+// Scanned reports whether at least one scan of the open folder has completed.
+func (e *Editor) Scanned() bool { return e.scanned.Get() }
+
+// Refresh triggers an immediate background rescan of the open folder.
+func (e *Editor) Refresh() { e.scanNow() }
 
 // Title is the name the document shown gives itself, or else its file
 // name without the extension, "" while none is open; or the page's

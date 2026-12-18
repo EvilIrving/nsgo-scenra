@@ -7,7 +7,6 @@ import (
 	"maps"
 	"os"
 	pathpkg "path"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -268,12 +267,14 @@ const designDir = "design"
 // unless no Scenra file is where a project keeps them there and it has a
 // design folder, as a repository keeps its designs beside its code. The
 // assistant still works in dir.
-func projectDir(dir string) string {
-	if hasProject(dir) {
+func projectDir(dir string) string { return disk.projectDir(dir) }
+
+func (t tree) projectDir(dir string) string {
+	if t.hasProject(dir) {
 		return dir
 	}
-	design := filepath.Join(dir, designDir)
-	if info, err := os.Stat(design); err == nil && info.IsDir() {
+	design := t.join(dir, designDir)
+	if t.isDir(design) {
 		return design
 	}
 	return dir
@@ -282,12 +283,14 @@ func projectDir(dir string) string {
 // projectRoot is the folder of the project at sub, relative to the
 // project of the folder dir with slashes, that one for "" or when sub no
 // longer holds a project.
-func projectRoot(dir, sub string) string {
-	root := projectDir(dir)
+func projectRoot(dir, sub string) string { return disk.projectRoot(dir, sub) }
+
+func (t tree) projectRoot(dir, sub string) string {
+	root := t.projectDir(dir)
 	if sub == "" {
 		return root
 	}
-	if p := filepath.Join(root, filepath.FromSlash(sub)); hasProject(p) {
+	if p := t.joinRel(root, sub); t.hasProject(p) {
 		return p
 	}
 	return root
@@ -413,15 +416,16 @@ func (t tree) projectsIn(root string) []string {
 // slashes, of the project holding the file at path: "" for root's own,
 // or that of a project nested in it, however deep; false when path is
 // outside root.
-func projectHolding(root, path string) (string, bool) {
-	rel, err := filepath.Rel(root, path)
-	if err != nil || !filepath.IsLocal(rel) {
+func projectHolding(root, path string) (string, bool) { return disk.projectHolding(root, path) }
+
+func (t tree) projectHolding(root, path string) (string, bool) {
+	rel, ok := t.rel(root, path)
+	if !ok || rel == "" || rel == ".." || strings.HasPrefix(rel, "../") {
 		return "", false
 	}
-	rel = filepath.ToSlash(rel)
 	var out string
 	for {
-		sub := nestedIn(root, rel)
+		sub := t.nestedIn(root, rel)
 		if sub == "" {
 			return out, true
 		}
@@ -429,7 +433,7 @@ func projectHolding(root, path string) (string, bool) {
 			out += "/"
 		}
 		out += sub
-		root = filepath.Join(root, filepath.FromSlash(sub))
+		root = t.joinRel(root, sub)
 		rel = strings.TrimPrefix(rel, sub+"/")
 	}
 }
@@ -788,6 +792,7 @@ func (e *Editor) scannedFiles(dir, sub, root string, files []entry, nested []str
 		e.designs.Set(docs)
 		e.assets.Set(pics)
 		e.changes.Set(diffs)
+		e.scanned.Set(true)
 	})
 	e.mu.Lock()
 	e.scans++
@@ -805,7 +810,7 @@ func (e *Editor) scannedFiles(dir, sub, root string, files []entry, nested []str
 		made = slices.DeleteFunc(made, func(f entry) bool { return f.kind == flowfile.Component })
 	}
 	for _, f := range made {
-		e.open(filepath.Join(root, filepath.FromSlash(f.path)))
+		e.open(e.treeFor(dir).joinRel(root, f.path))
 	}
 }
 
