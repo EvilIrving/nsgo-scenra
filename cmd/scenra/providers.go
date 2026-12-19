@@ -396,9 +396,12 @@ type prefsStore struct {
 	st       core.Storage
 	category *core.Signal[string]
 	model    *chatview.Model
-	discover func()
-	piSync   func(before, after providerPrefs)
-	onChange func()
+	// setQuotas names the accounts whose limits the backend reads, nil
+	// when it reads none.
+	setQuotas func([]quota.Provider)
+	discover  func()
+	piSync    func(before, after providerPrefs)
+	onChange  func()
 
 	mu sync.Mutex
 	s  providerPrefs
@@ -566,10 +569,10 @@ func (p *prefsStore) refreshQuotas(enabled, providers []quota.Provider) {
 	if p.model == nil || len(providers) == 0 {
 		return
 	}
+	if p.setQuotas != nil {
+		p.setQuotas(enabled)
+	}
 	p.model.Do(func(b agio.Backend) error {
-		if q, ok := b.(interface{ SetQuotas([]quota.Provider) }); ok {
-			q.SetQuotas(enabled)
-		}
 		for _, qp := range providers {
 			b.RefreshQuota(qp)
 		}

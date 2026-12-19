@@ -67,8 +67,8 @@ func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatvie
 	s := prefs.get()
 	opts.Disabled = s.disabledAgents()
 	opts.DisabledModels = lines(offModels)
-	opts.Quotas = enabledQuotas(s.allProviders())
 	if opts.ReadQuota != nil {
+		opts.Quotas = enabledQuotas(s.allProviders())
 		opts.ReadQuota = quotaReader(func() []modelProvider { return prefs.get().allProviders() }, opts.ReadQuota)
 	}
 	var sessionsDir, piDir, userPi string
@@ -132,6 +132,9 @@ func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatvie
 	m := chatview.Bind(cx, pathBackend{Host: h, kiln: kiln})
 	prefs.model = m
 	prefs.discover = h.Discover
+	if opts.ReadQuota != nil {
+		prefs.setQuotas = h.SetQuotas
+	}
 	prefs.followGatewayModels()
 	if piDir != "" {
 		prefs.piSync = func(_, after providerPrefs) {
