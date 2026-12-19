@@ -40,4 +40,4 @@ A design holds a 3D object as a `model` element naming a source or mesh file of 
 - Kiln's own skill stays embedded in the linked Kiln, and the Scenra skills tell agents to read it from `kiln skill` only for what the built-in loop lacks.
 - Offered as a skill of its own, its description would match every 3D task and pull agents off the canvas; printed by the command, it never drifts from the commands agents run.
 - The editor's server reports each model and cutscene's problems by line in `get_view`, and `get_model` renders full-quality views (including diagnostic shading modes, lookdev toggles, parameter overrides, and cutscene poses) alongside geometry summary metrics.
-- Updating Kiln runs `go get github.com/nsgo-dev/kiln-app/apps/kiln@main` and `go generate ./cmd/scenra/models`, followed by `go tool nsgo check && go tool nsgo test` to catch any new Kiln formats or `modelview` display options.
+- Updating Kiln runs `go get github.com/nsgo-dev/headless-kiln/apps/kiln@main` and `go generate ./cmd/scenra/models`, followed by `go tool nsgo check && go tool nsgo test` to catch any new Kiln formats or `modelview` display options.

@@ -5,14 +5,14 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/nsgo-dev/kiln-app/apps/kiln/pkg/kiln"
+	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kiln"
 )
 
 // SpecFormats are the Kiln source formats shipped as references in the scenra-3d skill (for built-in authoring and display), in canonical order.
 var SpecFormats = []string{"cad", "sculpt", "assembly", "texture", "scene", "material", "animation", "cutscene"}
 
 // CLISpecFormats are the Kiln formats left to the kiln command line, whose own skill and `kiln spec` teach them, as they serve capabilities outside Scenra's built-in authoring and display.
-var CLISpecFormats = []string{"reference", "batch", "character"}
+var CLISpecFormats = []string{"reference", "batch", "character", "strokes", "localize", "scatter", "soundscape", "curve", "skin", "kitbash", "trim", "pose", "ragdoll", "lattice", "hooks", "rigidbody", "joints", "soundmap", "tween", "rbf", "ikchain", "drivers", "matanim", "roadnet", "hairguides", "texlayer", "surfacetype", "namelint", "budgetfit", "skeleton2d", "spriteshape"}
 
 var (
 	reKilnSpecFix   = regexp.MustCompile(`kiln spec ([a-z0-9-]+) lists the keys`)

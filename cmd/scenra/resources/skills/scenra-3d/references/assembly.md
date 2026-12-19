@@ -14,7 +14,7 @@ Part: Exactly one of sculpt, cad or model. id!:s (unique), sculpt:s (*.sculpt.ya
 Build: Sculpt build options; unset keeps its defaults. resolution:i (12..1024; default the file's), smooth:i=2 (0..50), decimate:n (ratio in (0,1); not with targetTris), targetTris:i (default the file's triangles), colorTexture:s=auto (auto|off|64..4096; one size for all maps), normalMap,aoMap,ormMap:s=auto, aoRadius:n m, aoStrength:n (0..1), pose:s (the sculpt's poses name)
 Shape: preset, or name with regions. preset:visemes|arkit|vrm (procedural face shapes, approximate), name:s (morph target name), regions:[ShapeRegion] (soft regions, added where they overlap)
 ShapeRegion: center!:v3 m, radius!:n m (> 0; the move fades to 0 at it), move!:v3 m
-AutoRig: the built-in compiler. template:humanoid|quadruped=humanoid, up:s=+y (axis the part stands along), front:s=+z (axis it faces), voxels:i=160 (48..256), orient:world|bone=world, landmarks:{name:v3} (joint positions in the part's frame; names in the built-in compiler
+AutoRig: the built-in compiler. template:humanoid|quadruped|bird|serpent|hexapod|spider=humanoid, up:s=+y (axis the part stands along), front:s=+z (axis it faces), voxels:i=160 (48..256), orient:world|bone=world, landmarks:{name:v3} (joint positions in the part's frame; names in the built-in compiler
 Example:
 version: 1
 name: hero

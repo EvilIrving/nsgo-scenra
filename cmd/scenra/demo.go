@@ -17,12 +17,12 @@ import (
 	"time"
 
 	"github.com/nsgo-dev/nsgo"
+	agio "github.com/nsgo-dev/nsgo-agio"
+	"github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/chatview"
+	"github.com/nsgo-dev/nsgo-agio/quota"
+	"github.com/nsgo-dev/nsgo-agio/transcript"
 	"github.com/nsgo-dev/nsgo/core"
-	agio "github.com/oneo-me/nsgo-agio"
-	"github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/chatview"
-	"github.com/oneo-me/nsgo-agio/quota"
-	"github.com/oneo-me/nsgo-agio/transcript"
 )
 
 const demoBuild = true

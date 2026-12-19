@@ -29,7 +29,7 @@ nsgo.Run(func(cx *core.Scope) core.Node {
 
 ## Run the assistant
 
-The assistant runs the agents of an [Agio](https://github.com/oneo-me/nsgo-agio) backend. Without one, the editor has no assistant.
+The assistant runs the agents of an [Agio](https://github.com/nsgo-dev/nsgo-agio) backend. Without one, the editor has no assistant.
 
 - Start a `Server` before the window and give it both to the editor's options and to the agents, which ask it what the user sees.
 - Give the agents the skills in [`cmd/scenra/resources/skills/`](../../../cmd/scenra/resources/skills/): `scenra` teaches the format, `scenra-app` the server and `scenra-3d` 3D models.

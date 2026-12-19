@@ -12,15 +12,15 @@ import (
 	"sync"
 	"time"
 
+	agio "github.com/nsgo-dev/nsgo-agio"
+	"github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/agent/builtin"
+	"github.com/nsgo-dev/nsgo-agio/chatview"
+	"github.com/nsgo-dev/nsgo-agio/naming"
+	"github.com/nsgo-dev/nsgo-agio/quota"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
-	agio "github.com/oneo-me/nsgo-agio"
-	"github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/agent/builtin"
-	"github.com/oneo-me/nsgo-agio/chatview"
-	"github.com/oneo-me/nsgo-agio/naming"
-	"github.com/oneo-me/nsgo-agio/quota"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
 )
@@ -557,14 +557,19 @@ func (p *prefsStore) change(fn func(s *providerPrefs)) {
 	if p.discover != nil && before.builtinCatalogSignature() != after.builtinCatalogSignature() {
 		p.discover()
 	}
-	p.refreshQuotas(changedQuotas(before.allProviders(), after.allProviders()))
+	p.refreshQuotas(enabledQuotas(after.allProviders()), changedQuotas(before.allProviders(), after.allProviders()))
 }
 
-func (p *prefsStore) refreshQuotas(providers []quota.Provider) {
+// refreshQuotas has the backend read only the enabled accounts, and the
+// changed ones again now.
+func (p *prefsStore) refreshQuotas(enabled, providers []quota.Provider) {
 	if p.model == nil || len(providers) == 0 {
 		return
 	}
 	p.model.Do(func(b agio.Backend) error {
+		if q, ok := b.(interface{ SetQuotas([]quota.Provider) }); ok {
+			q.SetQuotas(enabled)
+		}
 		for _, qp := range providers {
 			b.RefreshQuota(qp)
 		}

@@ -29,7 +29,7 @@ Each folder tab is an editor: a sidebar of the folder's Scenra files, the file s
 - `flowfile` never imports NSGo, so the format stays testable on its own.
 - `scenraview` is product-neutral: the host gives it the Agio backend, the server and skills, its toaster and storage prefix. Menus, settings, statistics and the window stay in `cmd/scenra`.
 - `scenraview` ships no app catalog, so it never sets the app's languages; it reports right clicks so a host can open menus of its own.
-- The assistant is a coding agent run through [Agio](https://github.com/oneo-me/nsgo-agio), not a model client of Scenra's own, so it brings the user's accounts and can read the project's code.
+- The assistant is a coding agent run through [Agio](https://github.com/nsgo-dev/nsgo-agio), not a model client of Scenra's own, so it brings the user's accounts and can read the project's code.
 - Only titling a new conversation asks a model directly, an OpenAI-compatible one the user sets, through Agio's `naming`, since a title needs no agent.
 - Agents edit the files with their own tools, as the skill teaches, because plain text is what they edit best. The editor's MCP server tells them what they cannot see.
 - The files are the only channel between the user and the agent: sending a message saves the user's changes, and the user cannot edit while the agent works.

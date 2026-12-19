@@ -243,7 +243,6 @@ func TestTheFitFollowsTheWindowsSize(t *testing.T) {
 	}
 }
 
-
 func TestAPageStaysAsTheFileBeneathItGoes(t *testing.T) {
 	dir := folderOfFiles(t, map[string]string{"home.scenra": "design\ntext \"Home\"\n"})
 	app, e := startEditor(t)

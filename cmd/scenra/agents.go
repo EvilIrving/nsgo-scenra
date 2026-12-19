@@ -10,13 +10,13 @@ import (
 	"slices"
 	"strings"
 
+	agio "github.com/nsgo-dev/nsgo-agio"
+	"github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/agent/builtin"
+	"github.com/nsgo-dev/nsgo-agio/chatview"
+	"github.com/nsgo-dev/nsgo-agio/host"
+	"github.com/nsgo-dev/nsgo-agio/shellenv"
 	"github.com/nsgo-dev/nsgo/core"
-	agio "github.com/oneo-me/nsgo-agio"
-	"github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/agent/builtin"
-	"github.com/oneo-me/nsgo-agio/chatview"
-	"github.com/oneo-me/nsgo-agio/host"
-	"github.com/oneo-me/nsgo-agio/shellenv"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
 	"github.com/oneo-me/nsgo-scenra/scenraview"
@@ -67,6 +67,7 @@ func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatvie
 	s := prefs.get()
 	opts.Disabled = s.disabledAgents()
 	opts.DisabledModels = lines(offModels)
+	opts.Quotas = enabledQuotas(s.allProviders())
 	if opts.ReadQuota != nil {
 		opts.ReadQuota = quotaReader(func() []modelProvider { return prefs.get().allProviders() }, opts.ReadQuota)
 	}

@@ -10,11 +10,11 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/host"
+	"github.com/nsgo-dev/nsgo-agio/shellenv"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
-	"github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/host"
-	"github.com/oneo-me/nsgo-agio/shellenv"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
 )

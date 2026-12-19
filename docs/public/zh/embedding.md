@@ -29,7 +29,7 @@ nsgo.Run(func(cx *core.Scope) core.Node {
 
 ## 运行助手
 
-助手运行 [Agio](https://github.com/oneo-me/nsgo-agio) 后端的智能体。没有后端时，编辑器没有助手。
+助手运行 [Agio](https://github.com/nsgo-dev/nsgo-agio) 后端的智能体。没有后端时，编辑器没有助手。
 
 - 在窗口之前启动一个 `Server`，把它同时交给编辑器的选项和智能体，智能体通过它询问用户看到了什么。
 - 把 [`cmd/scenra/resources/skills/`](../../../cmd/scenra/resources/skills/) 中的技能交给智能体：`scenra` 教格式，`scenra-app` 教服务器，`scenra-3d` 教 3D 模型。

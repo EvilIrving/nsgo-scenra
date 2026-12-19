@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nsgo-dev/kiln-app/apps/kiln/pkg/kilncli"
+	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kilncli"
 )
 
 // LinkKiln gives the agents an app starts the full kiln command line from the app's own copy of Kiln, so Kiln is linked once: it returns a directory to put before the agents' PATH, holding a kiln that starts this executable, which runs as kiln because its main calls kilncli.Dispatch first. Agents learn Kiln's workflow from kiln skill, the skill of the same version.

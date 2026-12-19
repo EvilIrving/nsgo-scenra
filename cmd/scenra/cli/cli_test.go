@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oneo-me/nsgo-agio/mcp"
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 
 	"github.com/oneo-me/nsgo-scenra/scenraview"
 )

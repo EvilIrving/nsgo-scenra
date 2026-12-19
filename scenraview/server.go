@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	agentio "github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/mcp"
+	agentio "github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 
 	"github.com/oneo-me/nsgo-scenra/flowfile"
 )

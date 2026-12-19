@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
+	agio "github.com/nsgo-dev/nsgo-agio"
+	agentio "github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/chatview"
+	"github.com/nsgo-dev/nsgo-agio/host"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 	"github.com/nsgo-dev/nsgo/ui"
-	agio "github.com/oneo-me/nsgo-agio"
-	agentio "github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/chatview"
-	"github.com/oneo-me/nsgo-agio/host"
 )
 
 // flaky is a backend whose sends fail while fail is set.
@@ -270,7 +270,9 @@ func TestEachConversationKeepsItsFiles(t *testing.T) {
 	app.WaitUntil(5*time.Second, func() bool { return e.a.agent.GetUntracked() != first })
 	app.WaitForGone("id:attachments", time.Second)
 	app.Post(func() { e.a.show(first) })
-	app.WaitUntil(5*time.Second, func() bool { return app.Exists("id:attachment-shot.png") && showsImage(app.Find("id:attachment-shot.png")) })
+	app.WaitUntil(5*time.Second, func() bool {
+		return app.Exists("id:attachment-shot.png") && showsImage(app.Find("id:attachment-shot.png"))
+	})
 }
 
 func TestRemovedConversationsDeleteTheirPastedFiles(t *testing.T) {

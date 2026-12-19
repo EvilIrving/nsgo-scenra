@@ -99,7 +99,7 @@ Release builds send anonymous usage statistics to Umami: how often and how long 
 
 `scenraview` gives other NSGo apps Scenra's editor for `.scenra` files: an `Editor` of a folder, shown whole by `Window` or laid out from `Header`, `Sidebar`, `Workspace` and `Assistant`.
 
-- The assistant runs the agents of an [Agio](https://github.com/oneo-me/nsgo-agio) backend. Give them the `Server` and the skills in `cmd/scenra/resources/skills/`: `scenra` teaches the format, `scenra-app` the server.
+- The assistant runs the agents of an [Agio](https://github.com/nsgo-dev/nsgo-agio) backend. Give them the `Server` and the skills in `cmd/scenra/resources/skills/`: `scenra` teaches the format, `scenra-app` the server.
 - `Still`, `Showcase`, `Cover`, `Preview` and `Thumbnail` draw files, components and projects read-only on a canvas of the app's own.
 - `Check` reports a folder's problems without an editor, such as for an agent's check tool.
 

@@ -3,9 +3,9 @@ module github.com/oneo-me/nsgo-scenra
 go 1.27.5
 
 require (
-	github.com/nsgo-dev/kiln-app/apps/kiln v0.0.0-20261212042134-4d31c60fbc9e
-	github.com/nsgo-dev/nsgo v0.6.1-nightly.20261215
-	github.com/oneo-me/nsgo-agio v0.5.2-0.20261212050130-2fc1d59c3e31
+	github.com/nsgo-dev/headless-kiln/apps/kiln v0.0.0-20261219080652-63ee1de1d435
+	github.com/nsgo-dev/nsgo v0.7.0
+	github.com/nsgo-dev/nsgo-agio v0.5.2-0.20261218154857-fcb5555f3306
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/text v0.45.0
 )
@@ -30,7 +30,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
 	github.com/makiuchi-d/gozxing v0.1.1 // indirect
 	github.com/modelcontextprotocol/go-sdk v1.9.1 // indirect
-	github.com/nsgo-dev/game v0.5.4-0.20261211221546-8d768db0bd8d // indirect
+	github.com/nsgo-dev/nsgo-game v0.7.0 // indirect
 	github.com/qmuntal/opc v0.7.10 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect

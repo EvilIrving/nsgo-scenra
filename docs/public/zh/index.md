@@ -30,4 +30,4 @@ Scenra 是一款运行于 macOS、Windows 和 Linux 的桌面应用：和 AI 助
 - [命令行](command-line.md)：从终端或脚本操控正在运行的应用。
 - [在你的应用中使用](embedding.md)：把 Scenra 的编辑器放进 NSGo 应用，或在 Go 中读写这种格式。
 
-Scenra 免费开源，采用 [MIT 许可证](../../../LICENSE)。它用 [NSGo](https://nsgo.dev/zh/) 构建，通过 [Agio](https://github.com/oneo-me/nsgo-agio) 运行智能体。
+Scenra 免费开源，采用 [MIT 许可证](../../../LICENSE)。它用 [NSGo](https://nsgo.dev/zh/) 构建，通过 [Agio](https://github.com/nsgo-dev/nsgo-agio) 运行智能体。

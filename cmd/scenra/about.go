@@ -72,7 +72,7 @@ func aboutSettings(cx *core.Scope) ui.SettingsCategory {
 	return ui.SettingsCategory{ID: "about", Title: tr.AboutSection(), Icon: lucide.Info, Groups: groups}
 }
 
-// updateItems turn checking for updates, and on macOS downloading them, on or off, saying when the last check ran. A copy its developer, a store or nothing updates has none, as the updater ignores the choice there.
+// updateItems turn checking for updates, and downloading them, on or off, saying when the last check ran. A copy its developer, a store or nothing updates has none, as the updater ignores the choice there.
 func updateItems(cx *core.Scope, keywords []string) []ui.SettingsItem {
 	tr := locales.For(cx)
 	status := updater.Status(cx)
@@ -86,8 +86,8 @@ func updateItems(cx *core.Scope, keywords []string) []ui.SettingsItem {
 				OnChange: func(on bool) { updater.SetAutomaticChecks(cx, on) }, Label: tr.AutoCheckUpdates(), TestID: "auto-check-updates"}
 		}),
 	}}
-	// Only Sparkle downloads on its own, and only while it checks on its own.
-	if cx.Env().OS() == core.OSMacOS && core.UpdaterStatus(cx).NativePreferences {
+	// A copy that installs its own updates downloads them on its own, and only while it checks on its own.
+	if status.Capability.Managed == updater.ManagedSelf && status.Capability.Channels {
 		items = append(items, ui.SettingsItem{ID: "auto-download", Title: tr.AutoDownloadUpdates(), Keywords: keywords,
 			Control: core.Func(func(cx *core.Scope) core.Node {
 				return ui.Switch{Checked: func() bool { return updater.Status(cx).AutomaticDownloads },
@@ -155,7 +155,9 @@ func aboutLink(cx *core.Scope, testID, text, href string) core.Node {
 func aboutFooter(cx *core.Scope) core.Node {
 	tr := locales.For(cx)
 	colors := ui.ColorsOf(cx)
-	text := func(s string) core.Node { return core.Text{Content: s, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)} }
+	text := func(s string) core.Node {
+		return core.Text{Content: s, Style: ui.TypeBody, StyleFunc: ui.Colored(colors.Muted)}
+	}
 	link := func(id, s, href string) core.Node { return ui.Link{Text: s, Href: href, TestID: "about-" + id} }
 	return core.View{Style: core.Style{AlignItems: core.AlignCenter, Gap: 4, Padding: core.Symmetric(16, 0)}, Children: []core.Node{
 		core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6}, Children: []core.Node{

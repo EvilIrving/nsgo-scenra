@@ -17,12 +17,12 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/nsgo-dev/nsgo-agio/chatview"
 	"github.com/nsgo-dev/nsgo/base/camera"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
 	"github.com/nsgo-dev/nsgo/ui"
 	uiflow "github.com/nsgo-dev/nsgo/ui/flow"
-	"github.com/oneo-me/nsgo-agio/chatview"
 
 	"github.com/oneo-me/nsgo-scenra/flowfile"
 	"github.com/oneo-me/nsgo-scenra/scenraview/locales"

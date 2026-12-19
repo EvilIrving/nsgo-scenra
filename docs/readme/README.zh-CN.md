@@ -99,7 +99,7 @@ scenra check designs/                            # 不用应用，直接报告�
 
 `scenraview` 为其他 NSGo 应用提供 Scenra 的 `.scenra` 文件编辑器：一个管理文件夹的 `Editor`，可用 `Window` 整体显示，也可用 `Header`、`Sidebar`、`Workspace` 和 `Assistant` 自行布局。
 
-- 助手运行 [Agio](https://github.com/oneo-me/nsgo-agio) 后端的 agent。请把 `Server` 和 `cmd/scenra/resources/skills/` 中的技能交给它们：`scenra` 讲解格式，`scenra-app` 讲解服务器。
+- 助手运行 [Agio](https://github.com/nsgo-dev/nsgo-agio) 后端的 agent。请把 `Server` 和 `cmd/scenra/resources/skills/` 中的技能交给它们：`scenra` 讲解格式，`scenra-app` 讲解服务器。
 - `Still`、`Showcase`、`Cover`、`Preview` 和 `Thumbnail` 在应用自己的画布上只读地画出文件、组件和项目。
 - `Check` 不需要编辑器即可报告文件夹中的问题，例如供 agent 的检查工具使用。
 

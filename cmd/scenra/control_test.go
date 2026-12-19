@@ -17,7 +17,9 @@ import (
 )
 
 // runCLI runs the command line with args while app runs, and returns its exit code and what it wrote.
-func runCLI(app *nsgotest.App, args ...string) (int, string, string) { return feedCLI(app, "", args...) }
+func runCLI(app *nsgotest.App, args ...string) (int, string, string) {
+	return feedCLI(app, "", args...)
+}
 
 // feedCLI is runCLI reading in on standard input.
 func feedCLI(app *nsgotest.App, in string, args ...string) (int, string, string) {

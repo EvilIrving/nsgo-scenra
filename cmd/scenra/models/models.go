@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/nsgo-dev/kiln-app/apps/kiln/pkg/kiln"
-	"github.com/nsgo-dev/kiln-app/apps/kiln/pkg/modelview"
+	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kiln"
+	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/modelview"
 	"github.com/nsgo-dev/nsgo/core"
 
 	"github.com/oneo-me/nsgo-scenra/flowfile"

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nsgo-dev/nsgo-agio/agent"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/nsgo-agio/agent"
 )
 
 // Session is a running Scenra as its clients find it: its process, the URL of its control server and the token that server takes, and whether it is a development build, of nsgo dev or nsgo test.

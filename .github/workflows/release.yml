@@ -13,14 +13,14 @@ concurrency:
 
 jobs:
   release:
-    # A Mac builds every installer: Sparkle needs Xcode, and the Windows and
+    # A Mac builds every installer: the macOS app needs Xcode, and the Windows and
     # Linux packages cross-compile.
     runs-on: macos-latest
     steps:
       - name: Check out
         uses: actions/checkout@v5
 
-      # nsgo.yaml carries the version, so local builds are never older than the release they come after and Sparkle leaves them alone.
+      # nsgo.yaml carries the version, so local builds are never older than the release they come after and the updater leaves them alone.
       - name: Check version
         run: |
           version=$(yq '.version' cmd/scenra/nsgo.yaml)
@@ -70,7 +70,7 @@ jobs:
 
       - name: Build
         env:
-          # Signs the installers and appcasts the installed apps update from.
+          # Signs the update manifests the installed apps update from.
           NSGO_UPDATES_KEY: ${{ secrets.NSGO_UPDATES_KEY }}
         run: |
           test -n "$NSGO_UPDATES_KEY" || { echo "The NSGO_UPDATES_KEY secret is missing"; exit 1; }

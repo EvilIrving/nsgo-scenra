@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/nsgo-agio/mcp"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
 	"github.com/oneo-me/nsgo-scenra/scenraview"

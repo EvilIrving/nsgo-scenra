@@ -17,12 +17,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/host"
+	"github.com/nsgo-dev/nsgo-agio/mcp"
+	"github.com/nsgo-dev/nsgo-agio/quota"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/host"
-	"github.com/oneo-me/nsgo-agio/mcp"
-	"github.com/oneo-me/nsgo-agio/quota"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/cli"
 	"github.com/oneo-me/nsgo-scenra/scenraview"
@@ -292,10 +292,10 @@ func TestSettingsAutomaticUpdates(t *testing.T) {
 	}
 }
 
-// TestSettingsAutomaticDownloadsFollowTheChecks offers Sparkle's automatic downloads only while it checks on its own.
+// TestSettingsAutomaticDownloadsFollowTheChecks offers automatic downloads only while the app checks on its own.
 func TestSettingsAutomaticDownloadsFollowTheChecks(t *testing.T) {
 	app := startApp(t, nsgotest.Environment(core.Environment{OS: core.OSMacOS}),
-		nsgotest.UpdaterState(core.UpdaterState{Managed: core.UpdaterSelf, NativePreferences: true, AutomaticChecks: true}))
+		nsgotest.UpdaterState(core.UpdaterState{Managed: core.UpdaterSelf, ReadsManifest: true, AutomaticChecks: true}))
 	app.Press("id:open-settings")
 	app.WaitFor("id:settings", time.Second)
 	app.Press("id:settings-nav-about")

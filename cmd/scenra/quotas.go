@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/oneo-me/nsgo-agio/agent"
-	"github.com/oneo-me/nsgo-agio/quota"
+	"github.com/nsgo-dev/nsgo-agio/agent"
+	"github.com/nsgo-dev/nsgo-agio/quota"
 )
 
 // providerQuotas returns the quota accounts associated with a provider.
@@ -80,6 +80,18 @@ func quotaReader(get func() []modelProvider, read func(context.Context, []string
 		}
 		return read(ctx, env, p)
 	}
+}
+
+// enabledQuotas are the quota accounts the providers use, the only ones the
+// backend reads.
+func enabledQuotas(providers []modelProvider) []quota.Provider {
+	var out []quota.Provider
+	for _, p := range quota.Providers {
+		if quotaEnabled(providers, p) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // changedQuotas are the quota accounts before and after use differently:

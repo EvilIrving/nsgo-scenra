@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	kilnlib "github.com/nsgo-dev/kiln-app/apps/kiln/pkg/kiln"
-	"github.com/nsgo-dev/kiln-app/apps/kiln/pkg/modelview"
+	kilnlib "github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kiln"
+	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/modelview"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
 	"github.com/oneo-me/nsgo-scenra/flowfile"
@@ -212,6 +212,8 @@ func TestModelDisplayCapabilitiesMatchLinkedKiln(t *testing.T) {
 		"Device": true, "MSAA": true,
 		"Class": true, "Style": true, "StyleFunc": true, "Children": true,
 		"OnLayout": true, "Ref": true, "Label": true, "LabelFunc": true, "TestID": true,
+		// Inspection overlays and matcap shading, left to the kiln command line's previews:
+		"Matcap": true, "ShowWireframe": true, "ShowBounds": true, "ShowSkeleton": true, "ShowColliders": true,
 	}
 	pt := reflect.TypeOf(modelview.Props{})
 	for i := range pt.NumField() {

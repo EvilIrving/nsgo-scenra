@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/nsgo-agio/mcp"
 )
 
 // launchWait is how long a command waits for the Scenra it started to publish its session.

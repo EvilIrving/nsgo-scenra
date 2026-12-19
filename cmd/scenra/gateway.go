@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	agio "github.com/oneo-me/nsgo-agio"
+	agio "github.com/nsgo-dev/nsgo-agio"
 )
 
 // followGatewayModels has the models an agent lists through EveryAPI, as

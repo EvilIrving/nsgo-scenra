@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/nsgo-agio/mcp"
 
 	"github.com/oneo-me/nsgo-scenra/flowfile"
 )
@@ -102,7 +102,7 @@ func TestTheEditorLinksNo3DEngine(t *testing.T) {
 		t.Skipf("go list: %v\n%s", err, out)
 	}
 	for _, dep := range strings.Fields(string(out)) {
-		if strings.Contains(dep, "kiln") || strings.HasPrefix(dep, "github.com/nsgo-dev/game/") {
+		if strings.Contains(dep, "kiln") || strings.HasPrefix(dep, "github.com/nsgo-dev/nsgo-game/") {
 			t.Errorf("scenraview links %s", dep)
 		}
 	}

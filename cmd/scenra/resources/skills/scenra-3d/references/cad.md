@@ -5,10 +5,10 @@
 *.cad.yaml, exact watertight polyhedral solids.
 
 ```text
-+Y up (up: z for +Z), +Z front, +X right. Right-handed rotations. revolve, loft, sweep, mesh keep coordinates, others centre at origin along axis or up. One mesh per root part.
-Types: s string, b bool, i integer, n number, e number or expression over params ('w/2+1'; + - * / % ^, pi tau e, sin cos tan asin acos atan atan2 sqrt abs floor ceil round deg(x)=x*pi/180 rad(x)=x*180/pi pow hypot clamp min max), v2 [e,e], v3 [e,e,e]; variant keys are e unless typed. Angles rad, *Deg degrees. ! required, =default, a|b alias or choice.
-Order: local ops (per child), scale, mirror, rot, move, on, align, ops from first frame: world, pattern. on/align use earlier siblings. Boolean tools union. Cut past faces.
-Selectors: name, list (OR), mapping (AND). top/bottom face up/down, sides vertical. top_rim/bottom_rim border top/bottom, outer_rim an outer side. Cut walls are inner.
++Y up (up:z +Z), +Z front, +X right; RH rot. revolve/loft/sweep/mesh keep coords, others centre at origin. 1 mesh/root part.
+Types: s str, b bool, i int, n num, e expr over params ('w/2+1'; + - * / % ^, pi tau e, sin cos tan asin acos atan atan2 sqrt abs floor ceil round deg(x)=x*pi/180 rad(x)=x*180/pi pow hypot clamp min max), v2 [e,e], v3 [e,e,e]; variant keys e unless typed. rad/*Deg. ! req, =def, a|b alias/choice.
+Order: local ops, scale, mirror, rot, move, on, align, world ops, pattern. on/align use earlier siblings. Booleans union tools.
+Selectors: name, list(OR), map(AND). top/bottom ±up, sides vertical, *_rim borders, cut walls inner.
 File: version!:i (1), name:s, units:m|mm|cm|in=m, up:y|z=y, palette:s (.hex), params:{name:e}, materials:{name:Material}|[Material], templates:{name:Template}|[Template], parts!:[Part]
 Material: name:s, color:s='#d3d7dd' (#rrggbb[aa]), roughness:n=0.45, metallic:n=0, emissive:s, emissiveIntensity,alpha:n=1, transmission,clearcoat,clearcoatRoughness:n=0, sheen:Sheen, subsurface:Subsurface
 Sheen: color:s, strength,roughness:n
@@ -24,7 +24,7 @@ Part: name:s, material:s (inherited), primitive|shape:variant, use:s, with:{name
  extrude2d: profile|points!:[v2|Seg]|Shape ([x,y] seen from above, +y back), holes:[[v2|Seg]|Shape], height=1; extruded up
  revolve|lathe: profile|points!:[v2|Seg]|Shape ([r,h]; r=0 closes a pole), segments=32, angle|angleDeg=full; about up
  loft: sections!:[[v3]] (closed loops), closed:b=false
- sweep: profile|points:[v2|Seg]|Shape, radius (or: circle), segments=16, path!:[v3]|Curve, endScale=1, pathScales:[v2] (XY per point, replaces endScale), profileAxis:v3 (initial X), twist|twistDeg=0, closed:b=false
+ sweep: profile|points:[v2|Seg]|Shape, radius (or: circle), segments=16, path!:[v3]|Curve, endScale=1, sag=0 (midpoint drop (-up)), pathScales:[v2] (XY/pt, replaces endScale), profileAxis:v3 (init X), twist|twistDeg=0, closed:b=false
  gear: teeth=12 (>=4), module=0.02, thickness=0.05 (or height), pressureAngle|pressureAngleDeg=20deg, boreRadius|bore=0, boreSegments=24; involute spur
  mesh: file!:s, repair:b=false
  thread: size (ISO M), radius=0.05 (major), turns=4, depth=0 (0: 0.54*pitch), pitch=0.015 (ISO: coarse), length (ISO: 2size), internal:b=false, hand:right|left=right, chamfer:b (ISO: true), segments=24 (ISO: 48), axis:x|y|z; helical
@@ -44,6 +44,11 @@ Op: op|type|kind!:variant, frame:local|world=local
  subsurf: levels=1 (1..4), crease:b=true (keep sharp), smooth:b=true; Catmull-Clark
  remesh: resolution=64 (cells, longest side)
  draft: faces:FaceSel=sides, angle|angleDeg! (>0 narrows up), neutral=bottom
+ bend: axis:x|y|z=y, dir:x|y|z, angle|angleDeg!, segments=16
+ twist: axis:x|y|z=y, angle|angleDeg!, segments=16
+ taper: axis:x|y|z=y, factor!
+ shear: axis:x|y|z=y, dir:x|y|z, amount!
+ wireframe: thickness!, edges:EdgeSel=all, segments=8, material:s
  hull: with part|parts
  union|subtract|intersect: part|target:Part (or), parts|targets:[Part], clearance (grows tools)
 EdgeSel: select|kind:all|sharp|vertical|horizontal|top_rim|bottom_rim|outer_rim, axis:x|y|z (edge direction), minAngleDeg:e=30 (sharp), maxAngleDeg:e, material,tag:s, region:Region, minX,maxX,minY,maxY,minZ,maxZ:e, invert:b

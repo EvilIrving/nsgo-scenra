@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
-	"github.com/oneo-me/nsgo-agio/mcp"
 
 	"github.com/oneo-me/nsgo-scenra/cmd/scenra/cli"
 	"github.com/oneo-me/nsgo-scenra/scenraview"

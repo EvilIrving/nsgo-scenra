@@ -30,4 +30,4 @@ For developers and agents:
 - [Command line](command-line.md): drive the running app from a terminal or script.
 - [Use in your app](embedding.md): put Scenra's editor in an NSGo app, or read the format from Go.
 
-Scenra is free and open source under the [MIT License](../../../LICENSE). It is built with [NSGo](https://nsgo.dev/) and runs agents through [Agio](https://github.com/oneo-me/nsgo-agio).
+Scenra is free and open source under the [MIT License](../../../LICENSE). It is built with [NSGo](https://nsgo.dev/) and runs agents through [Agio](https://github.com/nsgo-dev/nsgo-agio).

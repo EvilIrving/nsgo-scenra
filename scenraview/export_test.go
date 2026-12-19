@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
-	"github.com/oneo-me/nsgo-agio/mcp"
 )
 
 func testPNG(t *testing.T, w, h int) []byte {
