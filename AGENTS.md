@@ -16,9 +16,9 @@ A desktop app and flow designer built on [NSGo](https://github.com/nsgo-dev/nsgo
 
 ## Releasing
 
-- Release by folding `changelog.d/` into a `## [<version>]` section of `CHANGELOG.md` and setting `version` in `cmd/scenra/nsgo.yaml` to it in one commit, then pushing a `v<version>` tag, such as `v0.1.0`.
+- Release by rewriting `CHANGELOG.md` as a single `## [<version>] - <date>` section from `changelog.d/` and setting `version` in `cmd/scenra/nsgo.yaml` to it in one commit, then pushing a `v<version>` tag, such as `v0.1.0`.
 - The Release workflow refuses a tag other than that version, then builds on a Mac and publishes it.
-- Remove a version's section from `CHANGELOG.md` once its GitHub Release is live.
+- Keep the published section in `CHANGELOG.md` until the next release replaces it; GitHub Releases keep the history.
 - An explicit request to publish a named version covers the release commit, tag and pushes; requests to prepare a release or edit documents do not.
 - The updates' secret key lives only in the `NSGO_UPDATES_KEY` Actions secret; never commit it.
 
@@ -28,9 +28,9 @@ A desktop app and flow designer built on [NSGo](https://github.com/nsgo-dev/nsgo
 - Avoid secondary labels and descriptions that restate a heading or value; let the layout explain.
 - Write only what code and comments cannot show: purpose, boundaries and reasons, not names, fields, defaults or step-by-step behavior.
 - Keep each document within its budget; check its size after editing it and trim it before handing off when it is over.
-- Record completed user-visible outcomes as one-clause bullets crediting each pull request's author, such as `(#12 by @alice)`, in a fragment under [`changelog.d/`](changelog.d/README.md), never directly in `CHANGELOG.md`.
+- Record completed user-visible outcomes as one-sentence bullets (≤120 characters, no internals) crediting each pull request's author, such as `(#12 by @alice)`, in a kebab-case fragment under [`changelog.d/`](changelog.d/README.md), never directly in `CHANGELOG.md`.
 - Do not keep roadmap files; track planned work in GitHub Issues.
 - Repair documents you touch instead of only appending to them.
-- Keep `README.md` and `README.zh-CN.md` equivalent, their banners in `.github/banner/`; everything else, including code comments, is English.
+- Keep `README.md` and `docs/readme/README.zh-CN.md` equivalent, their banners in `.github/banner/`; everything else, including code comments, is English.
 - Keep documentation on the code branch and reconcile it during merges.
 - Keep the user guide in `docs/public/en/` and `docs/public/zh/` the same pages, and update both when a fact a user needs changes; nsgo.dev renders it and hosts the website.

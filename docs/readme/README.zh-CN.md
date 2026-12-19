@@ -1,22 +1,20 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/banner/zh-dark.webp">
-    <img src=".github/banner/zh-light.webp" alt="Scenra：和 AI 助手一起设计应用界面与流程" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="../../.github/banner/zh-dark.webp">
+    <img src="../../.github/banner/zh-light.webp" alt="Scenra：和 AI 助手一起设计应用界面与流程" width="100%">
   </picture>
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> |
+  <a href="../../README.md">English</a> |
   <strong>简体中文</strong> |
   <a href="https://nsgo.dev/zh/scenra/">官网</a> |
   <a href="https://nsgo.dev/zh/scenra/docs/">文档</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oneo-me"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-oneo--me-181717?logo=github&logoColor=white"></a>
-  <a href="https://oneo.me"><img alt="博客" src="https://img.shields.io/badge/%E5%8D%9A%E5%AE%A2-oneo.me-0969da"></a>
-  <a href="https://x.com/oneo666"><img alt="X" src="https://img.shields.io/badge/X-%40oneo666-000000?logo=x&logoColor=white"></a>
-  <a href="https://github.com/sponsors/oneo-me"><img alt="GitHub 赞助" src="https://img.shields.io/badge/GitHub%20%E8%B5%9E%E5%8A%A9-ea4aaa?logo=githubsponsors&logoColor=white"></a>
+  <a href="https://nsgo.dev"><img alt="官网" src="https://img.shields.io/badge/%E5%AE%98%E7%BD%91-nsgo.dev-0969da"></a>
+  <a href="https://nsgo.dev/sponsors/"><img alt="赞助" src="https://img.shields.io/badge/%E8%B5%9E%E5%8A%A9-nsgo.dev-ea4aaa?logo=githubsponsors&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -24,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/screenshots/zh/app-light.png" alt="Scenra">
+  <img src="../../.github/screenshots/zh/app-light.png" alt="Scenra">
 </p>
 
 ## 名称由来
@@ -77,7 +75,7 @@ go tool nsgo build cmd/scenra   # build macOS, Windows and Linux into cmd/scenra
 5. 回答它的问题，看它新建并画出设计和流程；在左侧的列表中选择要看的文件。
 6. 按 ⌘N 开始新对话；新对话沿用上次选择的 agent、模型及其设置。
 
-项目、设置和命令行见[使用指南](https://nsgo.dev/zh/scenra/docs/)，文件格式见 [`flowfile` 包注释](flowfile/)。
+项目、设置和命令行见[使用指南](https://nsgo.dev/zh/scenra/docs/)，文件格式见 [`flowfile` 包注释](../../flowfile/)。
 
 ## 命令行
 
@@ -130,10 +128,10 @@ go tool nsgo check          # vet, catalogs and generated files
 go tool nsgo test           # tests, headless against a scripted agent
 ```
 
-设计见 [ARCHITECTURE.md](ARCHITECTURE.md)，贡献规则见 [AGENTS.md](AGENTS.md)。
+设计见 [ARCHITECTURE.md](../../ARCHITECTURE.md)，贡献规则见 [AGENTS.md](../../AGENTS.md)。
 
 变更记录见 [GitHub Releases](https://github.com/nsgo-dev/nsgo-scenra/releases)。
 
 ## 许可证
 
-Scenra 以 [MIT 许可证](LICENSE) 发布。贡献内容按同一许可证接受。
+Scenra 以 [MIT 许可证](../../LICENSE) 发布。贡献内容按同一许可证接受。

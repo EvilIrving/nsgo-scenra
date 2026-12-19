@@ -37,12 +37,15 @@ An editor is one folder's tab: the document shown, its history, its conversation
 ## Agents and the server
 
 - The assistant draws its conversations with NSGo's `ui/chat`, not Agio's `chatview`, so its composer stays one view across conversations and can float alone over the canvas.
-- The conversation and the composer's choices show only while the assistant has the focus, keeping the canvas clear; at rest the composer is one line beside Send, over which a run that ended unseen leaves its reply's first line or its error. The conversation stays laid out while hidden, so the card opens by growing, not by building the transcript. Desktop platforms leave the focus in a field the user clicks away from, so a press on the workspace, header or sidebar takes it.
+- The conversation and the composer's choices show only while the assistant has the focus, keeping the canvas clear; at rest the composer is one line beside Send, over which a run that ended unseen leaves its reply's first line or its error.
+- The conversation stays laid out while hidden, so the card opens by growing, not by building the transcript. Desktop platforms leave the focus in a field the user clicks away from, so a press on the workspace, header or sidebar takes it.
 - A folder's conversations work in it with Agio's full access, as a design and its flows are made together.
-- Agio persists nothing, so the editor keeps by folder what resumes conversations whose agents started a session, with the sessions of the agents each switched from, so a switch keeps one conversation. Leaving the folder or closing its tab stops their agents, so Scenra asks first while one works, as closing the window or quitting does, since a turn cut short cannot be undone once its tab is gone.
+- Agio persists nothing, so the editor keeps by folder what resumes conversations whose agents started a session, with the sessions of the agents each switched from, so a switch keeps one conversation.
+- Leaving the folder or closing its tab stops their agents, so Scenra asks first while one works, as closing the window or quitting does, since a turn cut short cannot be undone once its tab is gone.
 - Editors under the same storage prefix read the kept conversations again before writing them, since each tab keeps only its own folder's.
 - One MCP server serves every tab's agents. The conversation starts with a short prompt that names its tab and asks for design instructions with its first view, so the launch argument fits on one line. The folder gives the tab a stable ID across resumes.
-- Agents cannot see the canvas, and NSGo neither lays out nor captures views outside a window. The workspace keeps an unseen layer laying out the folder as the canvas would, and the server reports from those frames. Rendered PNGs come from a panel beside the displays rather than a hidden window, whose captures lose glass and blurs.
+- Agents cannot see the canvas, and NSGo neither lays out nor captures views outside a window. The workspace keeps an unseen layer laying out the folder as the canvas would, and the server reports from those frames.
+- Rendered PNGs come from a panel beside the displays rather than a hidden window, whose captures lose glass and blurs.
 - `Check` tells hosts without an editor the server's problems of a folder or file, and so never how designs lay out.
 - Classes NSGo does not know reach the agent through the server, since a design is a draft of a few primitives shaped by Tailwind CSS classes rather than ready-made controls.
 
