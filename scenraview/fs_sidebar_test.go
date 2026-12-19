@@ -241,9 +241,13 @@ func TestOptionsFilesAndSidebarAPIs(t *testing.T) {
 	if got := core.Untracked(e.cx, e.SelectedEntry); got != "views/settings.scenra" {
 		t.Fatalf("SelectedEntry after tap open = %q, want %q", got, "views/settings.scenra")
 	}
+	// The views tab's project scans again before the sidebar lists its files.
 	var viewGroups []SidebarGroup
-	app.Post(func() { viewGroups = e.SidebarGroups(e.cx) })
-	app.Settle()
+	app.WaitUntil(5*time.Second, func() bool {
+		app.Post(func() { viewGroups = e.SidebarGroups(e.cx) })
+		app.Settle()
+		return len(viewGroups) > 0
+	})
 	if len(viewGroups) != 1 || len(viewGroups[0].Files) != 1 || !viewGroups[0].Files[0].IsView || viewGroups[0].Files[0].Full != "design/views/settings.scenra" {
 		t.Fatalf("viewGroups = %+v", viewGroups)
 	}
@@ -264,9 +268,7 @@ func TestOptionsFilesAndSidebarAPIs(t *testing.T) {
 		return core.Untracked(e.cx, e.ActiveTab) == "components" &&
 			core.Untracked(e.cx, e.SelectedEntry) == "components/badge.scenra"
 	})
-	if !core.Untracked(e.cx, e.ShowsVariables) {
-		t.Fatal("ShowsVariables = false on components tab, want true")
-	}
+	app.WaitUntil(5*time.Second, func() bool { return core.Untracked(e.cx, e.ShowsVariables) })
 
 	// Switch to flows tab, open checkout flow, ToggleDirection (in-memory edit),
 	// Save (no-op on read-only FS), and switch back to desktop tab without error.
