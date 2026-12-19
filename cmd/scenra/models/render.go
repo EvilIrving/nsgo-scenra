@@ -17,8 +17,8 @@ import (
 	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/modelview"
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 const (

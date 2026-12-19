@@ -13,7 +13,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // Models draws the 3D models of designs with a 3D engine of the host's, which scenraview links none of itself. Where a host gives none, a model is a placeholder its text describes.

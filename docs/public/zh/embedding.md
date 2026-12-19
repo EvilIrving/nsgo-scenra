@@ -8,7 +8,7 @@ order: 80
 `scenraview` 为其他 [NSGo](https://nsgo.dev/zh/) 应用提供 Scenra 的 `.scenra` 文件编辑器，`flowfile` 不依赖 NSGo 就能读写这种格式。
 
 ```sh
-go get github.com/oneo-me/nsgo-scenra
+go get github.com/nsgo-dev/nsgo-scenra
 ```
 
 ## 加入编辑器

@@ -104,7 +104,7 @@ scenra check designs/                            # 不用应用，直接报告�
 - `Check` 不需要编辑器即可报告文件夹中的问题，例如供 agent 的检查工具使用。
 
 ```sh
-go get github.com/oneo-me/nsgo-scenra
+go get github.com/nsgo-dev/nsgo-scenra
 ```
 
 ```go

@@ -1,4 +1,4 @@
-module github.com/oneo-me/nsgo-scenra
+module github.com/nsgo-dev/nsgo-scenra
 
 go 1.27.5
 

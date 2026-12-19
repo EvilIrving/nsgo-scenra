@@ -13,8 +13,8 @@ import (
 	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/modelview"
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // settle is how long a drawing rests before its picture is kept, and swap how long the kept one covers a new drawing once its model is built, which is then rendered.

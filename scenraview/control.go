@@ -17,7 +17,7 @@ import (
 	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // Control is a second MCP server on the loopback interface, for a host's own clients rather than its agents, such as a command line acting on the window: it answers the agents' tools about any editor attached to its Server, and the host's own tools. Agents never get its address or token, so tools a host adds that change what the user sees stay out of their reach.

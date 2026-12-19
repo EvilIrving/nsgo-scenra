@@ -17,8 +17,8 @@ import (
 	"github.com/nsgo-dev/nsgo-agio/mcp"
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/models"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // The exit codes of a command.

@@ -8,7 +8,7 @@ order: 80
 `scenraview` gives other [NSGo](https://nsgo.dev/) apps Scenra's editor for `.scenra` files, and `flowfile` reads and writes the format without NSGo.
 
 ```sh
-go get github.com/oneo-me/nsgo-scenra
+go get github.com/nsgo-dev/nsgo-scenra
 ```
 
 ## Add the editor

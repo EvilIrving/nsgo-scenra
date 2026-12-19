@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // placeholderIcon is the icon a placeholder node shows, nil when n is none.

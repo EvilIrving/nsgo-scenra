@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // tree is where a scan reads a project's files: the local disk, or

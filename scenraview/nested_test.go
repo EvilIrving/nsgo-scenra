@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview/locales"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview/locales"
 )
 
 // nestedProjects is a project whose mobile folder is a project of its

@@ -4,7 +4,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/locales"
 )
 
 // keyTheme keeps the appearance chosen in the settings; without it the

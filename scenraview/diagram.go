@@ -12,8 +12,8 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	uiflow "github.com/nsgo-dev/nsgo/ui/flow"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
-	"github.com/oneo-me/nsgo-scenra/scenraview/locales"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview/locales"
 )
 
 // nodeKey is the diagram's ID of the node with id of the flow at index

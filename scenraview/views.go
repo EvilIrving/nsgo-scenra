@@ -15,7 +15,7 @@ import (
 	"github.com/nsgo-dev/nsgo/icons/lucide"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview/locales"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview/locales"
 )
 
 // The views show an Editor. An app composes them, or shows its Window;

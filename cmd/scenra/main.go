@@ -26,11 +26,11 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/nsgo-dev/nsgo/updater"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/cli"
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
-	words "github.com/oneo-me/nsgo-scenra/scenraview/locales"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/cli"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/locales"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/models"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
+	words "github.com/nsgo-dev/nsgo-scenra/scenraview/locales"
 )
 
 func main() {

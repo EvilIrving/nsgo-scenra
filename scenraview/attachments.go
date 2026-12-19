@@ -16,7 +16,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/nsgo-dev/nsgo/ui/chat"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview/locales"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview/locales"
 )
 
 // The composer's attachments are files the user adds to a message with the picker, a drop on the composer's card or a paste, sent as paths in agio.Message.Files; agents get the images among them inline.

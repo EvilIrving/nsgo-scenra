@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 	"github.com/nsgo-dev/nsgo/core"
-	"github.com/oneo-me/nsgo-scenra/flowfile"
 )
 
 func TestImageSamplingMappingAndCanvasHelper(t *testing.T) {

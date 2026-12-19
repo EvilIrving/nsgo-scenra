@@ -11,7 +11,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 func TestBackReturnsToTheDesignWhoseTapOpenedTheOneShown(t *testing.T) {

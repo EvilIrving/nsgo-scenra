@@ -16,7 +16,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/locales"
 )
 
 // commandName is the name the app's executable answers to as the command line.

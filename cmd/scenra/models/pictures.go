@@ -7,8 +7,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // keptSide bounds the side of a picture kept, and keptBytes what all of them take.

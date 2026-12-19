@@ -18,8 +18,8 @@ import (
 	"github.com/nsgo-dev/nsgo-agio/shellenv"
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/models"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // keyDisabledModels is the storage key of the models the settings turned

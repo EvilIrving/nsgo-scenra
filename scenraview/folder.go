@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // flowsDir is the folder of a project's flows, at its top and without

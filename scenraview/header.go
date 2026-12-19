@@ -5,7 +5,7 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview/locales"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview/locales"
 )
 
 // HeaderHeight is the height of the Header and of the Assistant's

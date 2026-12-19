@@ -12,7 +12,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // The app counts its use in Umami on the unified nsgo.dev site under

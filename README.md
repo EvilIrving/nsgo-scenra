@@ -104,7 +104,7 @@ Release builds send anonymous usage statistics to Umami: how often and how long 
 - `Check` reports a folder's problems without an editor, such as for an agent's check tool.
 
 ```sh
-go get github.com/oneo-me/nsgo-scenra
+go get github.com/nsgo-dev/nsgo-scenra
 ```
 
 ```go

@@ -12,8 +12,8 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/desktop"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/cli"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/cli"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // startControl lets the command line act on the window for as long as cx lasts: srv's Control serves the editors' tools and the app's own, and a session file only the user reads tells the command line how to reach it. Agents never get it, though the user's commands they run may use it, as they may write the files anyway.

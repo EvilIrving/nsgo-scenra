@@ -14,8 +14,8 @@ import (
 	"github.com/nsgo-dev/nsgo/desktop"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/locales"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // scenraExt is the extension of the Scenra files the app opens.

@@ -11,7 +11,7 @@ import (
 
 	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kiln"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/models"
 )
 
 func main() {

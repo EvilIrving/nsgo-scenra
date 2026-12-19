@@ -10,7 +10,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 	"github.com/nsgo-dev/nsgo/updater"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/locales"
 )
 
 // Where the about page's links go.

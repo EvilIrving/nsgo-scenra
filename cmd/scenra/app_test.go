@@ -24,8 +24,8 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/cli"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/cli"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // TestMain gives the platform the main thread under nsgo test -target, keeps the sessions the app publishes for the command line out of the user's own folder, and keeps the command line from starting the app or waiting for the user's own.

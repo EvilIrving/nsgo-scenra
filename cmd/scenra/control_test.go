@@ -13,7 +13,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/nsgotest"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/cli"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/cli"
 )
 
 // runCLI runs the command line with args while app runs, and returns its exit code and what it wrote.

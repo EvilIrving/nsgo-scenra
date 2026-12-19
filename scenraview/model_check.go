@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // usedModel is a 3D model source file referenced by one or more Scenra files of a project, with an optional cutscene animation attached to it.

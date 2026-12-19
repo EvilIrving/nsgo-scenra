@@ -9,7 +9,7 @@ import (
 
 	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kiln"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // On Windows a cold render can outlast the MCP client's timeout, so keep its

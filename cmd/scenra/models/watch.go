@@ -7,7 +7,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // watchEvery is how often a model drawn looks whether the files it is built from changed.

@@ -8,7 +8,7 @@ import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/ui"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // thumbnailModelBudget bounds the total time a thumbnail spends building and rendering 3D models so Finder's 10-second thumbnail limit never drops the whole thumbnail.

@@ -9,7 +9,7 @@ import (
 	"github.com/nsgo-dev/nsgo/ui"
 
 	"github.com/nsgo-dev/nsgo-agio/chatview"
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/locales"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/locales"
 )
 
 // statsSwitch turns the usage statistics on or off.

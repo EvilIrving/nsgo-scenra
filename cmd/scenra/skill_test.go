@@ -12,9 +12,9 @@ import (
 	kilnlib "github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/kiln"
 	"github.com/nsgo-dev/headless-kiln/apps/kiln/pkg/modelview"
 
-	"github.com/oneo-me/nsgo-scenra/cmd/scenra/models"
-	"github.com/oneo-me/nsgo-scenra/flowfile"
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/cmd/scenra/models"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // The skill is written by hand, so it must keep naming what the format

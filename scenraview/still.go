@@ -12,7 +12,7 @@ import (
 	"github.com/nsgo-dev/nsgo/i18n"
 	uiflow "github.com/nsgo-dev/nsgo/ui/flow"
 
-	"github.com/oneo-me/nsgo-scenra/flowfile"
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // stillName is the name a Still's file takes among its project's designs,

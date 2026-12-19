@@ -15,7 +15,7 @@ import (
 
 	"github.com/nsgo-dev/nsgo-agio/mcp"
 
-	"github.com/oneo-me/nsgo-scenra/scenraview"
+	"github.com/nsgo-dev/nsgo-scenra/scenraview"
 )
 
 // sessionsIn points Dir at a folder of the test's and returns it, and fails starting the app, as tests start none.
