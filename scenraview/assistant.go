@@ -54,6 +54,7 @@ type assistant struct {
 	// view of the assistant has, and popups the pickers and menus it
 	// opens.
 	state    *chat.ConversationState
+	card     *core.Ref
 	composer *core.Ref
 	focused  *core.Signal[bool]
 	popups   []*core.Signal[bool]
@@ -118,7 +119,7 @@ func firstSession(c *agio.Conversation) string {
 func newAssistant(cx *core.Scope, e *Editor) *assistant {
 	a := &assistant{cx: cx, e: e, m: e.opts.Agents, agent: core.NewSignal(cx, ""),
 		saved: map[string][]savedChat{}, resumed: map[string]string{}, gone: map[string]bool{},
-		composer: &core.Ref{}, focused: core.NewSignal(cx, false), clock: core.NewSignal(cx, time.Now()), unseen: core.NewSignal(cx, "")}
+		card: &core.Ref{}, composer: &core.Ref{}, focused: core.NewSignal(cx, false), clock: core.NewSignal(cx, time.Now()), unseen: core.NewSignal(cx, "")}
 	if a.m == nil {
 		return a
 	}
@@ -464,14 +465,20 @@ func (a *assistant) focus() {
 // collapse takes the focus from the assistant, which hides the
 // conversation and leaves the composer.
 func (a *assistant) collapse() {
-	if !a.focused.GetUntracked() {
+	if !core.Untracked(a.cx, a.expanded) {
 		return
 	}
-	a.setFocused(false)
-	for _, p := range a.popups {
-		p.Set(false)
-	}
-	if a.composer.HoldsFocus() {
+	a.cx.Batch(func() {
+		a.setFocused(false)
+		for _, p := range slices.Clone(a.popups) {
+			p.Set(false)
+		}
+	})
+	if a.card.HoldsFocus() {
+		if r := core.FocusedRef(a.cx); r != nil {
+			r.Blur()
+		}
+	} else if a.composer.HoldsFocus() {
 		a.composer.Blur()
 	}
 }
@@ -730,7 +737,7 @@ func assistantPane(cx *core.Scope, a *assistant, titleBar, docked bool) core.Nod
 			}
 			return st
 		}}
-	card := core.View{TestID: "assistant", Style: core.Style{Width: core.Pct(100), MaxHeight: core.Pct(100), MinHeight: core.Pt(0), CornerRadius: 24, OutlineWidth: 1},
+	card := core.View{Ref: a.card, TestID: "assistant", Style: core.Style{Width: core.Pct(100), MaxHeight: core.Pct(100), MinHeight: core.Pt(0), CornerRadius: 24, OutlineWidth: 1},
 		StyleFunc: func() core.Style {
 			st := core.Style{Background: colors.Background(), OutlineColor: colors.Line(), MaxWidth: core.Pt(restWidth),
 				Shadows: []core.BoxShadow{ui.Shadow(0, 1, 2, 0, ui.Black(0.05)), ui.Shadow(0, 4, 16, 0, ui.Black(0.08))}}
@@ -739,7 +746,15 @@ func assistantPane(cx *core.Scope, a *assistant, titleBar, docked bool) core.Nod
 			}
 			return a.dropLit(cx, st)
 		},
-		OnFocusIn: func() { a.setFocused(true) }, OnFocusOut: func() { a.setFocused(false) },
+		OnFocusIn: func() { a.setFocused(true) },
+		OnFocusOut: func() {
+			// Opening or closing a popover inside the card can clear focus
+			// transiently (on macOS overlay panels, or when a focused popup
+			// control unmounts); collapse only when focus moves outside.
+			if core.FocusedRef(cx) != nil && !a.card.HoldsFocus() {
+				a.collapse()
+			}
+		},
 		OnMouseDown: func(core.MouseButtonEvent) { a.setFocused(true) },
 		Children: []core.Node{core.View{Style: core.Style{FlexGrow: 1, MinHeight: core.Pt(0), CornerRadius: 24, Overflow: core.Hidden}, Children: []core.Node{
 			conversation,

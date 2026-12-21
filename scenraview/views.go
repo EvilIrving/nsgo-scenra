@@ -373,25 +373,26 @@ func (w Window) Render(cx *core.Scope) core.Node {
 	// The panels' layer lets the pointer through to the Workspace but
 	// where a panel is.
 	through := core.Style{PointerEvents: core.PointerEventsBoxNone}
-	// A press elsewhere leaves the assistant, as the platform keeps the
-	// focus in its composer.
+	// A press or focus elsewhere leaves the assistant, as the platform keeps
+	// the focus in its composer on a press away.
 	leave := func(core.MouseButtonEvent) { e.a.collapse() }
+	leaveFocus := func() { e.a.collapse() }
 	return core.View{Style: ui.FillRest, StyleFunc: ui.Filled(colors.Inset), Children: []core.Node{
-		core.View{TestID: "workspace", Style: fill, OnMouseDown: leave, Children: []core.Node{Workspace{e}}},
+		core.View{TestID: "workspace", Style: fill, OnMouseDown: leave, OnFocusIn: leaveFocus, Children: []core.Node{Workspace{e}}},
 		core.View{Style: fill.Merge(through), Children: []core.Node{
 			core.Show{When: func() bool { return !w.NoHeader }, Then: func(*core.Scope) core.Node {
-				return core.View{OnLayout: func(b core.Bounds) { header.Set(b.Size.Height) }, OnMouseDown: leave,
+				return core.View{OnLayout: func(b core.Bounds) { header.Set(b.Size.Height) }, OnMouseDown: leave, OnFocusIn: leaveFocus,
 					Children: []core.Node{Header{Editor: e, TitleBar: w.TitleBar}}}
 			}},
 			core.View{Style: ui.FillRest.Merge(through).Merge(core.Style{Direction: core.Row}), Children: []core.Node{
-				core.View{OnMouseDown: leave, StyleFunc: func() core.Style {
+				core.View{OnMouseDown: leave, OnFocusIn: leaveFocus, StyleFunc: func() core.Style {
 					if shown() {
 						return core.Style{Direction: core.Row, FlexShrink: core.Shrink(0), Padding: core.Edges{Left: floatGap, Top: floatGap, Bottom: floatGap}}
 					}
 					return core.Style{Display: core.DisplayNone}
 				}, Children: []core.Node{floatingCard(cx, colors.Surface, sidebar(cx, e, true))}},
 				core.View{Style: ui.FillRest.Merge(through)},
-				core.View{OnMouseDown: leave, StyleFunc: func() core.Style {
+				core.View{OnMouseDown: leave, OnFocusIn: leaveFocus, StyleFunc: func() core.Style {
 					if inspected() {
 						return core.Style{Direction: core.Row, FlexShrink: core.Shrink(0), Padding: core.Edges{Right: floatGap, Top: floatGap, Bottom: floatGap}}
 					}

@@ -921,3 +921,96 @@ func TestTurnStatsAndGatewayModelGrouping(t *testing.T) {
 		t.Fatal("EveryAPI gateway model did not use chatview.EveryAPIIcon")
 	}
 }
+
+func TestAssistantPopoversKeepComposerExpanded(t *testing.T) {
+	app, e, _ := startAssistant(t, nsgotest.Idiom(core.IdiomDesktop))
+	openPath(t, app, e, t.TempDir())
+	waitComposer(app)
+	app.Focus("id:composer-input")
+	app.WaitFor("id:model-picker", time.Second)
+	if !chatOpen(app) {
+		t.Fatal("assistant did not expand on focus")
+	}
+
+	// Opening the model list and pressing another button inside the dialog
+	// closes the model list without collapsing the composer.
+	app.Press("id:model-picker")
+	app.WaitFor("id:model-claude:sonnet", time.Second)
+	asked := askedSettings
+	app.Press("id:open-settings")
+	app.WaitForGone("id:model-claude:sonnet", time.Second)
+	if askedSettings != asked+1 || !chatOpen(app) || !app.Exists("id:model-picker") {
+		t.Fatalf("pressing a dialog button with the model list open collapsed the assistant: asked=%d open=%v picker=%v",
+			askedSettings-asked, chatOpen(app), app.Exists("id:model-picker"))
+	}
+
+	// Choosing a model with reasoning efforts keeps the composer expanded
+	// and shows the effort picker.
+	app.Press("id:model-picker")
+	app.WaitFor("id:model-claude:sonnet", time.Second)
+	app.Press("id:model-claude:sonnet")
+	app.WaitFor("id:effort-picker", 2*time.Second)
+	if !chatOpen(app) {
+		t.Fatal("choosing a model collapsed the assistant")
+	}
+
+	// Opening the model list and clicking directly on the effort picker
+	// closes the model list, opens the effort picker, and keeps the composer expanded.
+	app.Press("id:model-picker")
+	app.WaitFor("id:model-claude:opus", time.Second)
+	app.Press("id:effort-picker")
+	app.WaitForGone("id:model-claude:opus", time.Second)
+	app.WaitFor("id:effort-picker-bar", time.Second)
+	if !chatOpen(app) {
+		t.Fatal("switching from model list to effort picker collapsed the assistant")
+	}
+
+	// Clicking the composer input closes the effort picker without collapsing
+	// the composer; opening the effort picker again keeps the composer
+	// expanded, even if the platform blurs the prior responder before focusing the panel.
+	app.Press("id:composer-input")
+	app.WaitForGone("id:effort-picker-bar", time.Second)
+	if !chatOpen(app) {
+		t.Fatal("clicking composer input with effort picker open collapsed the assistant")
+	}
+	app.Press("id:effort-picker")
+	app.WaitFor("id:effort-picker-bar", time.Second)
+	if !chatOpen(app) {
+		t.Fatal("opening the effort picker collapsed the assistant")
+	}
+	app.Post(func() {
+		if r := core.FocusedRef(e.cx); r != nil {
+			r.Blur()
+		}
+	})
+	app.Settle()
+	if !chatOpen(app) || !app.Exists("id:effort-picker-bar") {
+		t.Fatalf("transient blur while effort picker was open collapsed the assistant: open=%v bar=%v",
+			chatOpen(app), app.Exists("id:effort-picker-bar"))
+	}
+
+	// Collapsing the assistant closes the effort picker so expanding the
+	// composer again does not show it by default.
+	app.Post(e.a.collapse)
+	app.WaitUntil(time.Second, func() bool { return !chatOpen(app) })
+	if app.Exists("id:effort-picker-bar") {
+		t.Fatal("effort picker stayed open after collapse")
+	}
+	app.Focus("id:composer-input")
+	app.WaitFor("id:effort-picker", time.Second)
+	if !chatOpen(app) || app.Exists("id:effort-picker-bar") {
+		t.Fatalf("reopening the composer showed a stale effort popover: open=%v bar=%v",
+			chatOpen(app), app.Exists("id:effort-picker-bar"))
+	}
+
+	// Moving focus to another pane of the window still collapses the assistant.
+	app.Press("id:effort-picker")
+	app.WaitFor("id:effort-picker-bar", time.Second)
+	pressWorkspace(app)
+	app.WaitUntil(time.Second, func() bool { return !chatOpen(app) })
+	app.Focus("id:composer-input")
+	app.WaitFor("id:effort-picker", time.Second)
+	if app.Exists("id:effort-picker-bar") {
+		t.Fatal("reopening after workspace click showed a stale effort popover")
+	}
+}

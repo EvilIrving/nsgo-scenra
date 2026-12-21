@@ -364,16 +364,19 @@ func composer(cx *core.Scope, a *assistant, ref *core.Ref, onFocus func(), open 
 			return st
 		}}
 	picking := a.popup(cx)
-	tools := core.View{Children: []core.Node{
-		ui.IconButton{Icon: lucide.Paperclip, Label: tr.AttachFiles(), Size: 26, Tint: colors.Muted, OnPress: func() { files.pick(picking) }, TestID: "attach-files"},
-		core.Dynamic(func(cx *core.Scope) core.Node { return choices(cx, a, a.agent.Get()) }),
-		core.View{Style: core.Style{FlexGrow: 1}},
-		contextMeter(cx, a),
-	}, StyleFunc: func() core.Style {
-		if !open() {
-			return core.Style{Display: core.DisplayNone}
+	// Unmount the choices row while collapsed so controls with internal
+	// popup state (EffortPicker, Picker, ContextMeter) close with the card
+	// and never reopen stale on the next expand.
+	tools := core.Show{When: open, Then: func(cx *core.Scope) core.Node {
+		return core.View{
+			Style: core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), AlignItems: core.AlignCenter, Gap: 4},
+			Children: []core.Node{
+				ui.IconButton{Icon: lucide.Paperclip, Label: tr.AttachFiles(), Size: 26, Tint: colors.Muted, OnPress: func() { files.pick(picking) }, TestID: "attach-files"},
+				core.Dynamic(func(cx *core.Scope) core.Node { return choices(cx, a, a.agent.Get()) }),
+				core.View{Style: core.Style{FlexGrow: 1}},
+				contextMeter(cx, a),
+			},
 		}
-		return core.Style{Direction: core.Row, FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0), AlignItems: core.AlignCenter, Gap: 4}
 	}}
 	stopMode := core.NewMemo(cx, func() bool { return running() && empty() }).Get
 	action := core.Dynamic(func(cx *core.Scope) core.Node {
@@ -541,65 +544,66 @@ func choices(cx *core.Scope, a *assistant, id string) core.Node {
 	}
 	conv := func() *agio.Conversation { return m.Conversation(id) }
 	choose := func(c agio.Choice) { m.Do(func(b agio.Backend) error { return b.Choose(id, c) }, nil) }
-	key := func() string {
-		s := m.State()
-		c := conv()
-		info, known := s.Model(c.Model)
-		var tiers []string
-		for _, t := range info.Tiers {
-			tiers = append(tiers, t.ID)
-		}
-		return fmt.Sprint(s.Ready(), c.Model, known, info.Efforts, tiers)
-	}
-	return region(cx, key, func(cx *core.Scope) core.Node {
-		s := m.State()
-		c := conv()
-		if !s.Ready() {
-			return core.Group(nil)
-		}
-		nodes := []core.Node{modelPopover(cx, a, id, func(key string) { choose(agio.Choice{Model: &key}) })}
-		info, known := s.Model(c.Model)
-		if known && len(info.Efforts) > 1 {
-			var levels []chat.Option
-			for _, level := range info.Efforts {
-				levels = append(levels, chat.Option{ID: level, Label: thinkingLabel(tr, level)})
-			}
-			effort := func() string { return conv().Effort }
-			nodes = append(nodes, chat.EffortPicker{Label: tr.Thinking(), Icon: lucide.Brain, Levels: levels, Selected: effort,
-				Tooltip:  func() string { return tr.Thinking() + " · " + thinkingLabel(tr, effort()) },
-				OnChange: func(level string) { choose(agio.Choice{Effort: &level}) }})
-		}
-		if known && len(info.Tiers) > 0 {
-			const standard = "\x00standard"
-			options := []chat.Option{{ID: standard, Label: tr.TierStandard()}}
+	return core.Show{When: func() bool { return m.State().Ready() }, Then: func(cx *core.Scope) core.Node {
+		key := func() string {
+			s := m.State()
+			info, known := s.Model(conv().Model)
+			var tiers []string
 			for _, t := range info.Tiers {
-				options = append(options, chat.Option{ID: t.ID, Label: tierLabel(tr, t)})
+				tiers = append(tiers, t.ID)
 			}
-			selected := func() string {
-				if tier := conv().Tier; tier != "" {
-					return tier
-				}
-				return standard
-			}
-			nodes = append(nodes, chat.Picker{Icon: lucide.Zap, Options: options, Selected: selected, Width: 260,
-				Label: func() string {
-					id := selected()
-					for _, o := range options {
-						if o.ID == id {
-							return o.Label
-						}
-					}
-					return tr.TierStandard()
-				},
-				OnChange: func(id string) {
-					if id == standard {
-						id = ""
-					}
-					choose(agio.Choice{Tier: &id})
-				}})
+			return fmt.Sprint(known, info.Efforts, tiers)
 		}
-		return core.Group(nodes)
-	})
+		extras := region(cx, key, func(cx *core.Scope) core.Node {
+			s := m.State()
+			info, known := s.Model(conv().Model)
+			var nodes []core.Node
+			if known && len(info.Efforts) > 1 {
+				var levels []chat.Option
+				for _, level := range info.Efforts {
+					levels = append(levels, chat.Option{ID: level, Label: thinkingLabel(tr, level)})
+				}
+				effort := func() string { return conv().Effort }
+				nodes = append(nodes, chat.EffortPicker{Label: tr.Thinking(), Icon: lucide.Brain, Levels: levels, Selected: effort, TestID: "effort-picker",
+					Tooltip:  func() string { return tr.Thinking() + " · " + thinkingLabel(tr, effort()) },
+					OnChange: func(level string) { choose(agio.Choice{Effort: &level}) }})
+			}
+			if known && len(info.Tiers) > 0 {
+				const standard = "\x00standard"
+				options := []chat.Option{{ID: standard, Label: tr.TierStandard()}}
+				for _, t := range info.Tiers {
+					options = append(options, chat.Option{ID: t.ID, Label: tierLabel(tr, t)})
+				}
+				selected := func() string {
+					if tier := conv().Tier; tier != "" {
+						return tier
+					}
+					return standard
+				}
+				nodes = append(nodes, chat.Picker{Icon: lucide.Zap, Options: options, Selected: selected, Width: 260, TestID: "tier-picker",
+					Label: func() string {
+						id := selected()
+						for _, o := range options {
+							if o.ID == id {
+								return o.Label
+							}
+						}
+						return tr.TierStandard()
+					},
+					OnChange: func(id string) {
+						if id == standard {
+							id = ""
+						}
+						choose(agio.Choice{Tier: &id})
+					}})
+			}
+			return core.Group(nodes)
+		})
+		return core.Group{
+			modelPopover(cx, a, id, func(key string) { choose(agio.Choice{Model: &key}) }),
+			extras,
+		}
+	}}
 }
 
 // modelPopover chooses a model among those the conversation id may
