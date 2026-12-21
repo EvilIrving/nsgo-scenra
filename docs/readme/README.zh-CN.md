@@ -7,9 +7,7 @@
 
 <p align="center">
   <a href="../../README.md">English</a> |
-  <strong>简体中文</strong> |
-  <a href="https://nsgo.dev/zh/scenra/">官网</a> |
-  <a href="https://nsgo.dev/zh/scenra/docs/">文档</a>
+  <strong>简体中文</strong>
 </p>
 
 <p align="center">
