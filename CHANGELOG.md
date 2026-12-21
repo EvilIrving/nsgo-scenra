@@ -2,21 +2,21 @@
 
 Published release notes live on [GitHub Releases](https://github.com/nsgo-dev/nsgo-scenra/releases); upcoming changes wait in [`changelog.d/`](changelog.d/README.md).
 
-## [0.6.3] - 2026-12-16
+## [0.7.0] - 2026-12-21
 
-### Added
+Scenra 0.7.0 brings automatic updates to Windows and Linux and moves the Go module to `nsgo-dev`, which needs import changes.
 
-- Publish a user guide in English and Simplified Chinese at nsgo.dev/scenra/docs. (#104 by @oneo-me)
+### Changes
 
-### Changed
+- Breaking: Move the Go module to `github.com/nsgo-dev/nsgo-scenra`. (#109 by @oneo-me)
+- Require NSGo 0.7.0 and Agio from `github.com/nsgo-dev/nsgo-agio`. (#109 by @oneo-me)
+- Offer automatic update downloads on Windows and Linux as well as macOS. (#109 by @oneo-me)
+- Add `scenraview.Options.Files` so host apps can open a project from an `fs.FS` and draw their own sidebar. (#107 by @oneo-me)
+- Keep the assistant expanded when using the model and thinking pickers, without stale popovers. (#110 by @gaoyang)
 
-- Move the website to nsgo.dev/scenra and open it from the app's Website links. (#105 by @oneo-me)
+### Migrating from 0.6
 
-### Fixed
-
-- Accept Windows-style paths in the assistant’s design layout and image tools. (#103 by @vicnoah)
-- Explain when a folder is dropped on the assistant on Windows. (#103 by @vicnoah)
-- Load Scenra’s design skills with Claude Code and CodeBuddy’s Windows command launchers. (#103 by @vicnoah)
-- Keep slow 3D renders available for the assistant to retrieve on Windows. (#103 by @vicnoah)
-- Retry replacing a design file when a reader briefly locks it on Windows. (#103 by @vicnoah)
-- Build against NSGo v0.6.1-nightly.20261215, which Onegit and Heron require. (#106 by @oneo-me)
+```diff
+- import "github.com/oneo-me/nsgo-scenra/scenraview"
++ import "github.com/nsgo-dev/nsgo-scenra/scenraview"
+```

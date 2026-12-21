@@ -1,6 +1,6 @@
 name: Scenra
 id: me.oneo.nsgo-scenra
-version: 0.6.3
+version: 0.7.0
 
 file_types:
   - name: Scenra File
