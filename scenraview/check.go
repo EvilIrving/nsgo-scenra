@@ -2,11 +2,14 @@ package scenraview
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/nsgo-dev/nsgo-scenra/flowfile"
 )
 
 // CheckOptions configure CheckWith and CheckedWith.
@@ -67,7 +70,11 @@ func CheckedWith(path string, opts CheckOptions) (string, bool, error) {
 		b.WriteString(nesting(root, nested))
 		if len(files) == 0 {
 			b.WriteString("It has no Scenra files.\n")
-			return b.String(), false, nil
+			cfg := projectConfigProblems(root)
+			if cfg != "" {
+				b.WriteString(cfg)
+			}
+			return b.String(), cfg != "", nil
 		}
 	} else {
 		rel, err := filepath.Rel(root, path)
@@ -79,6 +86,9 @@ func CheckedWith(path string, opts CheckOptions) (string, bool, error) {
 		fmt.Fprintf(&b, "%s is %s of the project in %s; the paths below are relative to it.\n", path, rel, root)
 	}
 	p := problems(files, parts, pics, docs, keep)
+	p += iconAssetProblems(files, pics, keep)
+	p += projectConfigProblems(root)
+	p += fontLoadProblems()
 	p += checkUsedModels(context.Background(), root, opts.Models, usedModels(files, pics, keep))
 	if p != "" {
 		b.WriteString(p)
@@ -86,4 +96,134 @@ func CheckedWith(path string, opts CheckOptions) (string, bool, error) {
 		b.WriteString("No problems found.\n")
 	}
 	return b.String(), p != "", nil
+}
+
+// projectConfigProblems validates optional project-level YAML configuration
+// files at root (motion.yaml, .scenra-map.yaml, .scenra-lib.yaml) when present.
+func projectConfigProblems(root string) string {
+	checks := []struct {
+		name  string
+		parse func([]byte) error
+	}{
+		{flowfile.MotionFile, func(b []byte) error { _, err := flowfile.ParseMotion(b); return err }},
+		{flowfile.CodeMapFile, func(b []byte) error { _, err := flowfile.ParseCodeMap(b); return err }},
+		{LibraryFile, func(b []byte) error { _, err := ParseLibraryManifest(b); return err }},
+	}
+	var lines []string
+	for _, c := range checks {
+		data, err := os.ReadFile(filepath.Join(root, c.name))
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			lines = append(lines, c.name+": "+err.Error())
+			continue
+		}
+		if err := c.parse(data); err != nil {
+			lines = append(lines, c.name+": "+err.Error())
+		}
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Project configuration files that do not parse:\n")
+	for _, l := range lines {
+		b.WriteString("- " + l + "\n")
+	}
+	return b.String()
+}
+
+func fontLoadProblems() string {
+	errs := fontLoadErrors()
+	if len(errs) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Font files that failed to register:\n")
+	for _, fe := range errs {
+		fmt.Fprintf(&b, "- %s: %s\n", fe.Path, fe.Err)
+	}
+	return b.String()
+}
+
+// iconAssetProblems validates custom:, sf:, mat:, and SVG-path icon references
+// against the project's scanned icon registry (flowfile.ScanIconPaths) and
+// Lucide fallback mappings.
+func iconAssetProblems(files []fileView, pics assets, keep func(fileView) bool) string {
+	reg := iconRegistry(pics)
+	customSVGs := customSVGAssets(pics)
+	var lines []string
+	seen := map[string]bool{}
+	add := func(msg string) {
+		if !seen[msg] {
+			seen[msg] = true
+			lines = append(lines, msg)
+		}
+	}
+	for _, f := range files {
+		if !keep(f) {
+			continue
+		}
+		for _, s := range f.file.Screens {
+			walk(s.UI, func(el flowfile.Element) {
+				if el.Kind != "icon" {
+					return
+				}
+				rawName := strings.TrimSpace(el.Text)
+				if rawName == "" {
+					return
+				}
+				pack, name := flowfile.NormalizeIconName(rawName)
+				if name == "" {
+					return
+				}
+				hasCustom := func() bool {
+					if _, ok := reg.Lookup(rawName); ok {
+						return true
+					}
+					_, ok := lookupCustomIconSVG(rawName, pack, name, customSVGs)
+					return ok
+				}
+				switch pack {
+				case "custom":
+					if !hasCustom() {
+						add(fmt.Sprintf("%s: icon %q: missing custom SVG under %s/", f.path, rawName, flowfile.IconsDir))
+					}
+				case "sf", "mat":
+					if hasCustom() {
+						return
+					}
+					matchedLucide := false
+					for _, cand := range flowfile.LucideCandidates(name) {
+						if resolvedName, ok := flowfile.IconName(cand); ok {
+							if _, exists := lucideIcons[resolvedName]; exists {
+								matchedLucide = true
+								break
+							}
+						}
+					}
+					if !matchedLucide {
+						add(fmt.Sprintf("%s: icon %q: missing custom SVG under %s/%s/ (and no matching Lucide icon)", f.path, rawName, flowfile.IconsDir, pack))
+					}
+				default:
+					lower := strings.ToLower(rawName)
+					if strings.HasPrefix(lower, flowfile.IconsDir+"/") || strings.HasSuffix(lower, ".svg") {
+						if !hasCustom() {
+							add(fmt.Sprintf("%s: icon %q: missing custom SVG under %s/", f.path, rawName, flowfile.IconsDir))
+						}
+					}
+				}
+			})
+		}
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Icons with missing SVG assets:\n")
+	for _, l := range lines {
+		b.WriteString("- " + l + "\n")
+	}
+	return b.String()
 }

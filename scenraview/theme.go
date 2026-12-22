@@ -72,6 +72,34 @@ func themeOf(vars *flowfile.Variables, modes []string) *core.Theme {
 				t.Tokens[name] = v.String()
 			}
 		}
+		var accentColor core.Color
+		explicitAccent := false
+		for _, cand := range []string{"accent", "brand", "primary", "cta"} {
+			v, ok := r.Values[cand]
+			if !ok || v.Kind != flowfile.ColorValue {
+				continue
+			}
+			accentColor = core.Color(v.Color.RGBA())
+			explicitAccent = cand == "accent"
+			break
+		}
+		if accentColor != 0 {
+			if !explicitAccent {
+				p.Accent = accentColor
+			}
+			if v, ok := r.Values["accentFill"]; !ok || v.Kind != flowfile.ColorValue {
+				p.SetColor("accentFill", accentColor)
+			}
+			if v, ok := r.Values["accentText"]; !ok || v.Kind != flowfile.ColorValue {
+				p.AccentText = ensureContrast(core.RGB(0xffffff), accentColor, 4.5)
+			}
+			if v, ok := r.Values["selection"]; !ok || v.Kind != flowfile.ColorValue {
+				p.Selection = accentColor.Faded(0.22)
+			}
+			if v, ok := r.Values["focus"]; !ok || v.Kind != flowfile.ColorValue {
+				p.Focus = accentColor.Faded(0.65)
+			}
+		}
 	}
 	if r, ok := t.Tokens["radius"]; ok {
 		var px float32

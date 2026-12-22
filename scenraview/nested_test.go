@@ -63,11 +63,11 @@ func TestNestedProjectsDrawWhatTheyLackFromTheirParent(t *testing.T) {
 
 func TestTheProjectsOwnFoldersHoldNoProject(t *testing.T) {
 	dir := folderOfFiles(t, map[string]string{
-		"home.scenra":                "design\ntext \"Home\"\n",
-		"components/nested/x.scenra": "component\ntext \"Stray\"\n",
+		"home.scenra":           "design\ntext \"Home\"\n",
+		"views/nested/x.scenra": "design\ntext \"Stray\"\n",
 	})
-	if got, _ := Check(dir); !strings.Contains(got, "- components/nested/x.scenra\n") || strings.Contains(got, "Projects nested") {
-		t.Errorf("a stray component is not told:\n%s", got)
+	if got, _ := Check(dir); !strings.Contains(got, "- views/nested/x.scenra\n") || strings.Contains(got, "Projects nested") {
+		t.Errorf("a stray view is not told:\n%s", got)
 	}
 }
 

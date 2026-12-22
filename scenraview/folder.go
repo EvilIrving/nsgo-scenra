@@ -1,13 +1,18 @@
 package scenraview
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"encoding/xml"
 	"image"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	pathpkg "path"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -129,7 +134,11 @@ type assetBlob struct {
 func (b *assetBlob) load() {
 	b.once.Do(func() {
 		b.data, _ = os.ReadFile(b.path)
-		b.width, b.height = decodeImageSize(b.data)
+		if strings.EqualFold(filepath.Ext(b.path), ".svg") {
+			b.width, b.height = decodeSVGSize(b.data)
+		} else {
+			b.width, b.height = decodeImageSize(b.data)
+		}
 	})
 }
 
@@ -221,6 +230,94 @@ func (a asset) dimensions() (int, int) {
 	return decodeImageSize(a.data)
 }
 
+// decodeSVGSize parses the intrinsic dimensions from an SVG root element's
+// width, height and viewBox attributes. Returns (0, 0) when missing or invalid.
+func decodeSVGSize(data []byte) (int, int) {
+	if len(data) == 0 || !bytes.Contains(bytes.ToLower(data), []byte("<svg")) {
+		return 0, 0
+	}
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return 0, 0
+		}
+		start, ok := tok.(xml.StartElement)
+		if !ok || !strings.EqualFold(start.Name.Local, "svg") {
+			continue
+		}
+		var widthAttr, heightAttr, viewBoxAttr string
+		for _, attr := range start.Attr {
+			switch strings.ToLower(attr.Name.Local) {
+			case "width":
+				widthAttr = attr.Value
+			case "height":
+				heightAttr = attr.Value
+			case "viewbox":
+				viewBoxAttr = attr.Value
+			}
+		}
+		w, hasW := parseSVGLength(widthAttr)
+		h, hasH := parseSVGLength(heightAttr)
+		vbW, vbH, hasVB := parseSVGViewBoxSize(viewBoxAttr)
+		switch {
+		case hasW && hasH:
+			return roundSVGDim(w), roundSVGDim(h)
+		case hasW && hasVB:
+			return roundSVGDim(w), roundSVGDim(w * vbH / vbW)
+		case hasH && hasVB:
+			return roundSVGDim(h * vbW / vbH), roundSVGDim(h)
+		case hasVB:
+			return roundSVGDim(vbW), roundSVGDim(vbH)
+		default:
+			return 0, 0
+		}
+	}
+}
+
+func parseSVGLength(raw string) (float64, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return 0, false
+	}
+	lower := strings.ToLower(s)
+	switch {
+	case strings.HasSuffix(lower, "px"), strings.HasSuffix(lower, "pt"):
+		s = strings.TrimSpace(s[:len(s)-2])
+	}
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil || v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0, false
+	}
+	return v, true
+}
+
+func parseSVGViewBoxSize(raw string) (float64, float64, bool) {
+	parts := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\t' || r == '\r' || r == '\n'
+	})
+	if len(parts) != 4 {
+		return 0, 0, false
+	}
+	w, err1 := strconv.ParseFloat(parts[2], 64)
+	h, err2 := strconv.ParseFloat(parts[3], 64)
+	if err1 != nil || err2 != nil || w <= 0 || h <= 0 || math.IsNaN(w) || math.IsNaN(h) || math.IsInf(w, 0) || math.IsInf(h, 0) {
+		return 0, 0, false
+	}
+	return w, h, true
+}
+
+func roundSVGDim(v float64) int {
+	if v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0
+	}
+	n := int(math.Round(v))
+	if n < 1 {
+		return 1
+	}
+	return n
+}
+
 // stillFrame returns the decoded first frame of a GIF asset for static
 // thumbnails, or nil when the asset is not a decodable GIF.
 func (a asset) stillFrame() *image.RGBA {
@@ -296,12 +393,24 @@ func (t tree) projectRoot(dir, sub string) string {
 	return root
 }
 
+// iconRegistry builds a flowfile.IconRegistry for all SVG files under assets/
+// in pics so custom icons resolve consistently across flat and nested paths.
+func iconRegistry(pics assets) *flowfile.IconRegistry {
+	var paths []string
+	for rel := range pics {
+		if flowfile.IsSVGAsset(rel) {
+			paths = append(paths, rel)
+		}
+	}
+	return flowfile.ScanIconPaths(paths)
+}
+
 // hasProject says the folder dir has a Scenra file at its top or in its
-// flows, views or components folder.
+// flows, views or components folder (including nested subfolders of components).
 func hasProject(dir string) bool { return disk.hasProject(dir) }
 
 func (t tree) hasProject(dir string) bool {
-	for _, sub := range []string{"", flowsDir, viewsDir, flowfile.ComponentsDir} {
+	for _, sub := range []string{"", flowsDir, viewsDir} {
 		entries, _ := t.readDir(t.join(dir, sub))
 		for _, en := range entries {
 			if !en.IsDir() && strings.HasSuffix(en.Name(), ".scenra") && !skipped(en.Name()) {
@@ -312,7 +421,32 @@ func (t tree) hasProject(dir string) bool {
 			}
 		}
 	}
-	return false
+	compDir := t.join(dir, flowfile.ComponentsDir)
+	found := false
+	seen := 0
+	t.walk(compDir, func(p string, d fs.DirEntry, err error) error {
+		if seen++; seen > scanLimit {
+			return fs.SkipAll
+		}
+		if p == compDir {
+			return nil
+		}
+		if err != nil || skipped(d.Name()) {
+			if d != nil && d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !d.IsDir() && strings.HasSuffix(d.Name(), ".scenra") {
+			if t.found != nil {
+				t.found(p)
+			}
+			found = true
+			return fs.SkipAll
+		}
+		return nil
+	})
+	return found
 }
 
 // skipped says a scan leaves out the folder or file named name: hidden
@@ -484,12 +618,23 @@ func (s scanner) asset(p, rel string) (asset, bool) {
 					c.blob = &assetBlob{path: p}
 				} else {
 					c.data, _ = s.readFile(p)
-					c.width, c.height = decodeImageSize(c.data)
+					if flowfile.IsSVGAsset(rel) {
+						c.width, c.height = decodeSVGSize(c.data)
+					} else {
+						c.width, c.height = decodeImageSize(c.data)
+					}
 				}
 			}
 		})
 		a := asset{stamp: c.stamp, data: c.data, blob: c.blob, width: c.width, height: c.height}
 		return a, a.present()
+	case flowfile.IsData(rel):
+		c := s.read(p, func(c *scanned) {
+			if c.stamp.size > 0 && c.stamp.size <= assetLimit {
+				c.data, _ = s.readFile(p)
+			}
+		})
+		return asset{stamp: c.stamp, data: c.data}, len(c.data) > 0
 	case flowfile.IsFont(rel):
 		c := s.read(p, func(c *scanned) {
 			if c.stamp.size > 0 && c.stamp.size <= assetLimit {
@@ -618,6 +763,22 @@ func (t tree) scan(root string, cache map[string]scanned) ([]entry, components, 
 		return nil
 	})
 	s.inherit(root, parts, pics, docs, docPaths)
+	if !t.skipLibs {
+		libParts, libPics, libDocs, _ := t.loadLibraries(root)
+		for name, part := range libParts {
+			if _, taken := parts[name]; !taken {
+				parts[name] = part
+			}
+		}
+		for rel, a := range libPics {
+			pics.inherit(rel, a)
+		}
+		for name, doc := range libDocs {
+			if _, taken := docs[name]; !taken {
+				docs[name] = doc
+			}
+		}
+	}
 	for name, f := range docs {
 		if _, taken := parts[name]; !taken && len(f.Screens) > 0 && flowfile.ValidComponentName(name) {
 			parts[name] = flowfile.Part{Path: docPaths[name], UI: f.Screens[0].UI}
@@ -744,7 +905,7 @@ func (s scanner) inheritAssets(dir string, pics assets) {
 			return nil
 		}
 		rel, ok := s.rel(dir, p)
-		if !ok || (!flowfile.IsAsset(rel) && !flowfile.IsVideo(rel) && !flowfile.IsModel(rel) && !flowfile.IsCutscene(rel) && !flowfile.IsFont(rel)) {
+		if !ok || (!flowfile.IsAsset(rel) && !flowfile.IsVideo(rel) && !flowfile.IsData(rel) && !flowfile.IsModel(rel) && !flowfile.IsCutscene(rel) && !flowfile.IsFont(rel)) {
 			return nil
 		}
 		if _, taken := pics[rel]; taken {
@@ -755,6 +916,28 @@ func (s scanner) inheritAssets(dir string, pics assets) {
 		}
 		return nil
 	})
+}
+
+// seedVariables synchronously reads variables.yaml from root (or the nearest
+// ancestor project, matching scanner.inherit) so frame 0 mounts with project
+// theme tokens instead of logging unknown classes under DefaultTheme.
+func seedVariables(t tree, root string) assets {
+	for dir := t.abs(root); dir != ""; dir = t.parentProject(dir) {
+		p := t.join(dir, flowfile.VariablesFile)
+		if !t.fileExists(p) {
+			continue
+		}
+		data, err := t.readFile(p)
+		if err != nil {
+			return assets{flowfile.VariablesFile: asset{err: err.Error()}}
+		}
+		vars, err := flowfile.ParseVariables(data)
+		if err != nil {
+			return assets{flowfile.VariablesFile: asset{err: err.Error()}}
+		}
+		return assets{flowfile.VariablesFile: asset{vars: vars}}
+	}
+	return nil
 }
 
 // scanNow has the scan read the open folder now.

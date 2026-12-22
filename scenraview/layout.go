@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/nsgo-dev/nsgo/core"
 
@@ -33,14 +34,67 @@ type layoutTarget struct {
 
 // placed is an element as it laid out: its key, its path under the
 // target's prefix, what it is, where it went in the target's
-// coordinates, the element holding it, -1 for none, the component it
-// draws for a use and how deep it is.
+// coordinates, the real CoreText lines reported by core.Text.OnTextLayout,
+// the element holding it, -1 for none, and how deep it is.
 type placed struct {
 	key, path string
 	el        flowfile.Element
 	bounds    core.Bounds
+	lines     []core.TextLine
 	parent    int
 	depth     int
+}
+
+// laidOutLinesMu guards concurrent recordTextLines updates without embedding a
+// sync.Mutex in laidOut so laidOut stays safe to copy by value.
+var laidOutLinesMu sync.Mutex
+
+// recordTextLines stores a cloned copy of the CoreText lines reported by
+// core.Text.OnTextLayout on the placed element matching path (or key).
+func (l *laidOut) recordTextLines(path string, lines []core.TextLine) {
+	if l == nil || path == "" {
+		return
+	}
+	cloned := slices.Clone(lines)
+	laidOutLinesMu.Lock()
+	defer laidOutLinesMu.Unlock()
+	for i := range l.els {
+		if l.els[i].path == path || l.els[i].key == path {
+			l.els[i].lines = cloned
+			return
+		}
+	}
+}
+
+// textLineStore collects core.Text.OnTextLayout callbacks by element key while
+// a screen tree lays out, so laidOutOf can attach real line breaks onto placed.
+type textLineStore struct {
+	mu    sync.RWMutex
+	byKey map[string][]core.TextLine
+}
+
+func newTextLineStore() *textLineStore {
+	return &textLineStore{byKey: map[string][]core.TextLine{}}
+}
+
+func (s *textLineStore) record(key string, lines []core.TextLine) {
+	if s == nil || key == "" {
+		return
+	}
+	cloned := slices.Clone(lines)
+	s.mu.Lock()
+	s.byKey[key] = cloned
+	s.mu.Unlock()
+}
+
+func (s *textLineStore) get(key string) []core.TextLine {
+	if s == nil || key == "" {
+		return nil
+	}
+	s.mu.RLock()
+	lines := s.byKey[key]
+	s.mu.RUnlock()
+	return slices.Clone(lines)
 }
 
 // laidOut is a target laid out: its elements in the order they draw and
@@ -109,6 +163,7 @@ func probeLayer(cx *core.Scope, e *Editor) core.Node {
 		for i, t := range p.targets {
 			still := stillSelection(cx, t.file.Screens, parts, pics)
 			still.origins, still.unseen = []core.Point{{}}, true
+			still.textLines = newTextLineStore()
 			shown := t.fills
 			still.fills = func(k string) ([]flowfile.Element, bool) { return fillOf(shown, ds, k) }
 			if t.component != "" {
@@ -175,7 +230,15 @@ func laidOutOf(t layoutTarget, sel selection) laidOut {
 				if b, ok := sel.bounds(key); ok {
 					b.Origin.X -= origin.X
 					b.Origin.Y -= origin.Y
-					out.els = append(out.els, placed{key, strings.TrimPrefix(key, t.under), el, b, holder, depth})
+					out.els = append(out.els, placed{
+						key:    key,
+						path:   strings.TrimPrefix(key, t.under),
+						el:     el,
+						bounds: b,
+						lines:  sel.textLines.get(key),
+						parent: holder,
+						depth:  depth,
+					})
 					at = len(out.els) - 1
 				}
 			}
@@ -257,11 +320,18 @@ func describe(p placed) string {
 		if v := p.el.Attr("variant"); v != "" {
 			s += " variant=" + quote(v)
 		}
-	case "text":
+	case "text", "span":
 		s += " " + quote(clip(p.el.Text, 40))
+	case "rich":
+		s += " " + quote(clip(p.el.RichText(nil), 40))
 	case "icon", "slot", "fill":
 		if p.el.Text != "" {
 			s += " " + p.el.Text
+		}
+	case "scroll", "chart", "table", "calendar", "map", "overlay",
+		"switch", "slider", "input", "select", "checkbox", "radio", "segmented", "progress", "avatar":
+		if summary := renderPrimitiveSummary(p.el); summary != "" {
+			return p.path + " " + summary
 		}
 	}
 	return s
@@ -351,6 +421,12 @@ func layoutText(l laidOut, element string, depth int) (string, bool) {
 // before it counts as cut off, as text rounds.
 const slack = 0.5
 
+// isStickyElement reports whether el opts into sticky positioning via either
+// sticky="true" or the Tailwind sticky class.
+func isStickyElement(el flowfile.Element) bool {
+	return el.Attr("sticky") == "true" || hasClass(el.Attr("class"), "sticky")
+}
+
 // hasClass says class holds one of the words, or one starting with a
 // prefix ending in -.
 func hasClass(class string, words ...string) bool {
@@ -382,8 +458,8 @@ func layoutProblems(l laidOut, widths map[string]core.Points) []string {
 			cut[i] = true
 			continue
 		}
-		// A slot is where uses put what they hold, empty where none does.
-		if p.el.Kind == "slot" || p.el.Kind == "fill" {
+		// A slot is where uses put what they hold, empty where none does; a span draws inside its rich text.
+		if p.el.Kind == "slot" || p.el.Kind == "fill" || p.el.Kind == "span" {
 			continue
 		}
 		// What holds it clips it where it hides its overflow, as the
@@ -392,6 +468,10 @@ func layoutProblems(l laidOut, widths map[string]core.Points) []string {
 		var clipBounds core.Bounds
 		scrolls := false
 		for a := p.parent; a >= 0; a = l.els[a].parent {
+			if l.els[a].el.Kind == "scroll" {
+				scrolls = true
+				break
+			}
 			c := l.els[a].el.Attr("class")
 			if hasClass(c, "overflow-auto", "overflow-scroll", "overflow-x-auto", "overflow-y-auto", "overflow-x-scroll", "overflow-y-scroll") {
 				scrolls = true
@@ -402,15 +482,15 @@ func layoutProblems(l laidOut, widths map[string]core.Points) []string {
 				break
 			}
 		}
-		if scrolls {
+		if scrolls || (p.el.Kind == "overlay" && p.el.Attr("open") != "true") {
 			continue
 		}
 		switch {
 		case clipper != "" && !inside(p.bounds, clipBounds):
 			cut[i] = true
-			if p.el.Kind == "text" && !hasClass(class, "truncate", "line-clamp-", "text-ellipsis") {
+			if (p.el.Kind == "text" || p.el.Kind == "rich") && !hasClass(class, "truncate", "line-clamp-", "text-ellipsis") {
 				out = append(out, fmt.Sprintf("%s: text %s is cut off by %s, which hides what overflows it", l.name, describe(p), clipper))
-			} else if p.el.Kind != "text" {
+			} else if p.el.Kind != "text" && p.el.Kind != "rich" {
 				out = append(out, fmt.Sprintf("%s: %s reaches outside %s, which hides what overflows it", l.name, describe(p), clipper))
 			}
 		case clipsDesign && !inside(p.bounds, whole) && !hasClass(class, "absolute"):

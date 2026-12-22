@@ -320,7 +320,7 @@ func problems(files []fileView, parts components, pics assets, shared designs, k
 	}
 	section("Modes that are not there:", func(f fileView) []string {
 		var out []string
-		for _, words := range modeWords(f.file) {
+		for _, words := range modeWords(f.file, parts) {
 			for _, p := range pics.variables().ModeProblems(words) {
 				if !slices.Contains(out, f.path+": "+p) {
 					out = append(out, f.path+": "+p)
@@ -560,13 +560,63 @@ func variableProblems(pics assets) []string {
 	return a.vars.Problems(themeColors(core.DefaultTheme(), false))
 }
 
+// overrideTargetsCalendar reports whether a *.mode override key resolves only
+// to calendar elements inside root (following nested uses via parts).
+func overrideTargetsCalendar(key string, root []flowfile.Element, parts components, seen map[string]bool) bool {
+	names, attr, ok := strings.Cut(key, ".")
+	if !ok || attr != "mode" || names == "" {
+		return false
+	}
+	path := strings.Split(names, "/")
+	foundCalendar := false
+	foundOther := false
+	var walkPath func(els []flowfile.Element, p []string, used map[string]bool)
+	walkPath = func(els []flowfile.Element, p []string, used map[string]bool) {
+		walk(els, func(el flowfile.Element) {
+			if el.Attr("name") != p[0] {
+				return
+			}
+			if len(p) == 1 {
+				if el.Kind == "calendar" {
+					foundCalendar = true
+				} else {
+					foundOther = true
+				}
+				return
+			}
+			if el.Kind == "use" && !used[el.Text] {
+				if part, ok := parts[el.Text]; ok {
+					next := maps.Clone(used)
+					if next == nil {
+						next = map[string]bool{}
+					}
+					next[el.Text] = true
+					walkPath(part.UI, p[1:], next)
+				}
+			}
+		})
+	}
+	walkPath(root, path, seen)
+	return foundCalendar && !foundOther
+}
+
 // modeWords are the mode= values of f: its designs', its elements', those
-// uses and variants set and what they change by names.
-func modeWords(f flowfile.File) []string {
+// uses and variants set and what they change by names. Calendar elements
+// use mode= for selection behavior (single, range, month), so their mode=
+// and *.mode overrides targeting only calendars are skipped.
+func modeWords(f flowfile.File, parts components) []string {
 	var out []string
-	add := func(attrs map[string]string) {
+	addAttrs := func(attrs map[string]string, isCalendar bool, skipOverride func(string) bool) {
 		for _, k := range slices.Sorted(maps.Keys(attrs)) {
-			if k == "mode" || strings.HasSuffix(k, ".mode") {
+			if k == "mode" {
+				if isCalendar {
+					continue
+				}
+				out = append(out, attrs[k])
+			} else if strings.HasSuffix(k, ".mode") {
+				if skipOverride != nil && skipOverride(k) {
+					continue
+				}
 				out = append(out, attrs[k])
 			}
 		}
@@ -575,9 +625,21 @@ func modeWords(f flowfile.File) []string {
 		if s.Mode != "" {
 			out = append(out, s.Mode)
 		}
-		walk(s.UI, func(el flowfile.Element) { add(el.Attrs) })
+		walk(s.UI, func(el flowfile.Element) {
+			var skip func(string) bool
+			if el.Kind == "use" {
+				if part, ok := parts[el.Text]; ok {
+					skip = func(k string) bool {
+						return overrideTargetsCalendar(k, part.UI, parts, map[string]bool{el.Text: true})
+					}
+				}
+			}
+			addAttrs(el.Attrs, el.Kind == "calendar", skip)
+		})
 		for _, v := range s.Variants {
-			add(v.Attrs)
+			addAttrs(v.Attrs, false, func(k string) bool {
+				return overrideTargetsCalendar(k, s.UI, parts, nil)
+			})
 		}
 	}
 	return out

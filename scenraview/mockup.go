@@ -99,6 +99,98 @@ type selection struct {
 	locale func() string
 	// appearance overrides the appearance designs show in; AppearanceSystem follows the app.
 	appearance core.Appearance
+	// canvasEdit, when set, connects live canvas direct manipulation (such as
+	// double-click inline text editing on owned text elements) without
+	// affecting still renders or other callers.
+	canvasEdit *canvasEditHooks
+	// inFlexWrapRow marks direct items of a flex-row flex-wrap container so
+	// they default to FlexShrink 1, matching CSS and letting long text wrap
+	// instead of overflowing horizontally.
+	inFlexWrapRow bool
+	// interactive enables live primitive controls, scroll areas, tooltips,
+	// sorting, overlays, and tap transitions during preview mode.
+	interactive bool
+	// previewState stores ephemeral interaction state while interactive is true.
+	previewState PrimitiveState
+	// artboardW is the active screen or component width in points for resolving
+	// responsive breakpoint classes.
+	artboardW float64
+	// overlayByTrigger maps a triggering element's id/name/key/path to overlays
+	// naming it with trigger=; overlayByName maps an overlay's id/name/key to itself.
+	overlayByTrigger map[string][]overlayTarget
+	// textLines collects core.Text.OnTextLayout callbacks during layout probing
+	// so vector export can reuse real CoreText line breaks.
+	textLines     *textLineStore
+	overlayByName map[string][]overlayTarget
+}
+
+type overlayTarget struct {
+	key         string
+	defaultOpen bool
+}
+
+func collectOverlayTargets(els []flowfile.Element, sc scope, parent []int, parts components) (byTrigger, byName map[string][]overlayTarget) {
+	var walkEls func(els []flowfile.Element, sc scope, parent []int)
+	walkEls = func(els []flowfile.Element, sc scope, parent []int) {
+		for i, el := range els {
+			path := append(slices.Clone(parent), i)
+			key := sc.prefix + flowfile.FormatPath(path)
+			if el.Kind == "overlay" {
+				target := overlayTarget{key: key, defaultOpen: el.Attr("open") == "true"}
+				if trig := strings.TrimSpace(el.Attr("trigger")); trig != "" {
+					if byTrigger == nil {
+						byTrigger = map[string][]overlayTarget{}
+					}
+					byTrigger[trig] = append(byTrigger[trig], target)
+				}
+				for _, alias := range []string{strings.TrimSpace(el.Attr("id")), strings.TrimSpace(el.Attr("name")), key} {
+					if alias == "" {
+						continue
+					}
+					if byName == nil {
+						byName = map[string][]overlayTarget{}
+					}
+					byName[alias] = append(byName[alias], target)
+				}
+			}
+			if kids, in, under, ok := sc.inside(el, path, parts); ok {
+				walkEls(kids, in, under)
+			}
+		}
+	}
+	walkEls(els, sc, parent)
+	return byTrigger, byName
+}
+
+func (sel selection) toggleTriggeredOverlays(el flowfile.Element, key, pathStr string) bool {
+	if !sel.interactive || sel.previewState == nil {
+		return false
+	}
+	seen := map[string]bool{}
+	toggled := false
+	toggle := func(t overlayTarget) {
+		if seen[t.key] {
+			return
+		}
+		seen[t.key] = true
+		open := sel.previewState.OverlayOpen(t.key, t.defaultOpen)
+		sel.previewState.SetOverlayOpen(t.key, !open)
+		toggled = true
+	}
+	for _, ref := range []string{strings.TrimSpace(el.Attr("id")), strings.TrimSpace(el.Attr("name")), key, pathStr} {
+		if ref == "" {
+			continue
+		}
+		for _, t := range sel.overlayByTrigger[ref] {
+			toggle(t)
+		}
+	}
+	if trig := strings.TrimSpace(el.Attr("trigger")); trig != "" {
+		for _, t := range sel.overlayByName[trig] {
+			toggle(t)
+		}
+	}
+	return toggled
 }
 
 // lang returns the language sel's texts show in: sel.locale when set, else the app's.
@@ -558,12 +650,17 @@ func screenView(cx *core.Scope, f flowfile.File, i int, sel selection) core.Node
 func screenFrame(cx *core.Scope, f flowfile.File, i int, sel selection) core.Node {
 	colors := ui.ColorsOf(cx)
 	w, h := sizeOf(f, i, sel.hosted)
+	sel.artboardW = float64(w)
 	sel.screen, sel.scope = i, sel.top(i)
+	if sel.interactive && sel.previewState != nil {
+		sel.overlayByTrigger, sel.overlayByName = collectOverlayTargets(f.Screens[i].UI, sel.top(i), nil, sel.parts)
+	}
 	if f.Kind == flowfile.Component {
 		sel.tone = wireComponent
 	} else if _, hosted := f.HostOf(i); hosted || sel.isView {
 		sel.tone = wireView
 	}
+	sel.inFlexWrapRow = isFlexWrapRow(resolveBreakpoints(sel.classes(f.Screens[i].Class), sel.artboardW))
 	kids := elements(cx, f.Screens[i].UI, nil, sel)
 	if f.Kind == flowfile.Component {
 		st := core.Style{FlexShrink: core.Shrink(0), AlignSelf: core.AlignStart, FontSize: 15}
@@ -626,12 +723,32 @@ func screenFrame(cx *core.Scope, f flowfile.File, i int, sel selection) core.Nod
 	if class := sel.classes(f.Screens[i].Class); class != "" {
 		frame += " " + class
 	}
+	vars := sel.assets.variables()
+	var base *core.Theme
+	if vars != nil {
+		base = themeOf(vars, sel.modes)
+	}
+	dark := (cx != nil && cx.Dark()) || slices.Contains(sel.modes, "dark") || (sel.appearance == core.AppearanceDark && !slices.Contains(sel.modes, "light"))
+	frame = resolveBreakpoints(frame, sel.artboardW)
+	frameShadows, frame := glowExtractShadows(frame, vars, sel.modes, dark, base)
+	frameExt, frame := extractExtendedStyle(frame, vars, sel.modes, dark, base)
+	if sel.wireframe {
+		frameShadows = nil
+	}
+	frameStyle := core.Style{Width: core.Pt(core.Points(w)), Height: height, FlexShrink: core.Shrink(0),
+		BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FontSize: 15, Shadows: frameShadows}
+	if shouldUseContinuousCurve(frameStyle) || frameExt.Squircle {
+		frameStyle.BorderCurve = core.BorderCurveContinuous
+	}
+	applyStrokeAlign(&frameStyle, frameExt.StrokeAlign)
+	if !sel.wireframe && frameExt.Noise > 0 {
+		kids = append(kids, noiseOverlay(frameExt.Noise))
+	}
 	frameID := "frame-" + strconv.Itoa(i)
 	if sel.unseen {
 		frameID = ""
 	}
-	return core.View{Class: frame, TestID: frameID, Style: core.Style{Width: core.Pt(core.Points(w)), Height: height, FlexShrink: core.Shrink(0),
-		BorderCurve: core.BorderCurveContinuous, Overflow: core.Hidden, FontSize: 15},
+	return core.View{Class: frame, TestID: frameID, Style: frameStyle,
 		StyleFunc: sel.wireFrameStyle(cx),
 		Children:  kids}
 }
@@ -659,6 +776,10 @@ func elements(cx *core.Scope, els []flowfile.Element, parent []int, sel selectio
 // draws, shows the modes its mode= names, and all it holds with it.
 func element(cx *core.Scope, el flowfile.Element, path []int, sel selection) core.Node {
 	words := el.Attr("mode")
+	// calendar uses mode= for selection behavior (single|range|month), not variable modes.
+	if el.Kind == "calendar" {
+		words = ""
+	}
 	if part, ok := sel.parts[el.Text]; ok && el.Kind == "use" {
 		words = flowfile.UseMode(el, part)
 	}
@@ -674,8 +795,32 @@ func element(cx *core.Scope, el flowfile.Element, path []int, sel selection) cor
 
 // elementBody is element's drawing, in the modes sel shows.
 func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection) core.Node {
-	class := sel.classes(el.Attr("class"))
-	key := sel.prefix + flowfile.FormatPath(path)
+	class := resolveBreakpoints(sel.classes(el.Attr("class")), sel.artboardW)
+	origClass := class
+	dark := (cx != nil && cx.Dark()) || slices.Contains(sel.modes, "dark") || (sel.appearance == core.AppearanceDark && !slices.Contains(sel.modes, "light"))
+	vars := sel.assets.variables()
+	var base *core.Theme
+	if vars != nil {
+		base = themeOf(vars, sel.modes)
+	}
+	shadows, class := glowExtractShadows(class, vars, sel.modes, dark, base)
+	ext, class := extractExtendedStyle(class, vars, sel.modes, dark, base)
+	if sel.wireframe {
+		shadows = nil
+	}
+	applyExt := func(s *core.Style) {
+		if shouldUseContinuousCurve(*s) || ext.Squircle {
+			s.BorderCurve = core.BorderCurveContinuous
+		}
+		applyStrokeAlign(s, ext.StrokeAlign)
+	}
+	var itemStyle core.Style
+	if sel.inFlexWrapRow && !hasFlexShrinkLock(class) {
+		itemStyle.FlexShrink = core.Shrink(1)
+	}
+	applyExt(&itemStyle)
+	pathStr := flowfile.FormatPath(path)
+	key := sel.prefix + pathStr
 	stand := sel.stand
 	sel.stand = nil
 	layout := func(b core.Bounds) {
@@ -716,7 +861,19 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		}
 	}
 	press := func(ev core.PressEvent) {
-		if ev.Clicks >= 2 && (sel.tapping == nil || ev.Modifiers.Alt) && sel.enter != nil && sel.enter(id) {
+		if ev.Clicks >= 2 && (sel.tapping == nil || ev.Modifiers.Alt) {
+			if sel.live && sel.owner == "" && sel.outlet == "" && el.Kind == "text" &&
+				sel.canvasEdit != nil && sel.canvasEdit.editText != nil && sel.canvasEdit.editText(key) {
+				return
+			}
+			if sel.enter != nil && sel.enter(id) {
+				return
+			}
+		}
+		if sel.interactive && !ev.Modifiers.Alt && sel.toggleTriggeredOverlays(el, key, pathStr) {
+			if sel.tapping != nil {
+				sel.tap(*sel.tapping, sel.screen, sel.tappingIn)
+			}
 			return
 		}
 		if sel.tapping != nil && !ev.Modifiers.Alt {
@@ -750,7 +907,12 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		mask.Mask = maskGradient(el)
 	}
 	placeholder := func(icon func() *core.SVG) core.Node {
-		return core.View{Class: "h-40 items-center justify-center overflow-hidden bg-muted " + class, Style: mask, Label: el.Text,
+		phStyle := mask
+		phStyle.Shadows = shadows
+		if itemStyle.FlexShrink.IsSet() {
+			phStyle.FlexShrink = itemStyle.FlexShrink
+		}
+		return core.View{Class: "h-40 items-center justify-center overflow-hidden bg-muted " + class, Style: phStyle, Label: el.Text,
 			OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireBoxStyle(cx)),
 			Children: []core.Node{core.Icon{SVG: icon(), Class: "size-8 text-muted-foreground"}}}
 	}
@@ -758,10 +920,29 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 	picture := func(src string) core.Node {
 		source := core.Src(src)
 		var imgW, imgH int
+		_, hasSlice := el.ImageSlice()
+		_, hasRepeat := el.ImageRepeat()
 		if p, ok := flowfile.AssetPath(src); ok {
 			pic, ok := sel.assets[p]
 			if !ok {
 				return placeholder(lucide.ImageOff)
+			}
+			if !hasSlice && !hasRepeat && flowfile.IsSVGAsset(p) {
+				data := pic.bytes()
+				if len(data) == 0 {
+					return placeholder(lucide.ImageOff)
+				}
+				doc, err := core.ParseSVG([]byte(svgResolveVars(string(data), vars, sel.modes, dark, base)))
+				if err != nil {
+					return placeholder(lucide.ImageOff)
+				}
+				svgStyle := mask
+				svgStyle.Shadows = shadows
+				if itemStyle.FlexShrink.IsSet() {
+					svgStyle.FlexShrink = itemStyle.FlexShrink
+				}
+				return core.SVGView{SVG: doc, Class: "h-40 overflow-hidden " + class, Style: svgStyle, Label: el.Text,
+					OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireSVGStyle(cx))}
 			}
 			if sel.still {
 				if frame := pic.stillFrame(); frame != nil {
@@ -774,15 +955,45 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 				if len(data) == 0 {
 					return placeholder(lucide.ImageOff)
 				}
+				if !hasSlice && !hasRepeat && looksLikeSVGBytes(data) {
+					doc, err := core.ParseSVG([]byte(svgResolveVars(string(data), vars, sel.modes, dark, base)))
+					if err != nil {
+						return placeholder(lucide.ImageOff)
+					}
+					svgStyle := mask
+					svgStyle.Shadows = shadows
+					if itemStyle.FlexShrink.IsSet() {
+						svgStyle.FlexShrink = itemStyle.FlexShrink
+					}
+					return core.SVGView{SVG: doc, Class: "h-40 overflow-hidden " + class, Style: svgStyle, Label: el.Text,
+						OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireSVGStyle(cx))}
+				}
 				source = core.ImageSource{Data: data}
 				imgW, imgH = imageSize(pic)
 			}
+		} else if !hasSlice && !hasRepeat && strings.HasPrefix(strings.ToLower(strings.TrimSpace(src)), "data:image/svg+xml") {
+			doc, ok := parseSVGSourceFor(src, sel.assets, sel.modes, dark)
+			if !ok {
+				return placeholder(lucide.ImageOff)
+			}
+			svgStyle := mask
+			svgStyle.Shadows = shadows
+			if itemStyle.FlexShrink.IsSet() {
+				svgStyle.FlexShrink = itemStyle.FlexShrink
+			}
+			return core.SVGView{SVG: doc, Class: "h-40 overflow-hidden " + class, Style: svgStyle, Label: el.Text,
+				OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireSVGStyle(cx))}
 		}
 		if sl, ok := el.ImageSlice(); ok && imgW > 0 && imgH > 0 {
 			scale := el.ImageSliceScale()
+			cStyle := mask
+			cStyle.Shadows = shadows
+			if itemStyle.FlexShrink.IsSet() {
+				cStyle.FlexShrink = itemStyle.FlexShrink
+			}
 			return core.Canvas{
 				Class:     "h-40 overflow-hidden " + class,
-				Style:     mask,
+				Style:     cStyle,
 				Label:     el.Text,
 				OnPress:   press,
 				OnLayout:  layout,
@@ -796,9 +1007,14 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		}
 		if rep, ok := el.ImageRepeat(); ok && imgW > 0 && imgH > 0 {
 			scale := el.ImageTileScale()
+			cStyle := mask
+			cStyle.Shadows = shadows
+			if itemStyle.FlexShrink.IsSet() {
+				cStyle.FlexShrink = itemStyle.FlexShrink
+			}
 			return core.Canvas{
 				Class:     "h-40 overflow-hidden " + class,
-				Style:     mask,
+				Style:     cStyle,
 				Label:     el.Text,
 				OnPress:   press,
 				OnLayout:  layout,
@@ -810,7 +1026,12 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 				},
 			}
 		}
-		return core.Image{Source: source, ResizeMode: core.Cover, Sampling: imageSampling(el), MaxPixels: sel.maxPixels, Style: mask, Class: "h-40 overflow-hidden " + class, Label: el.Text,
+		imgStyle := mask
+		imgStyle.Shadows = shadows
+		if itemStyle.FlexShrink.IsSet() {
+			imgStyle.FlexShrink = itemStyle.FlexShrink
+		}
+		return core.Image{Source: source, ResizeMode: core.Cover, Sampling: imageSampling(el), MaxPixels: sel.maxPixels, Style: imgStyle, Class: "h-40 overflow-hidden " + class, Label: el.Text,
 			OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: hide, OnLoadEnd: sel.loads.add()}
 	}
 	// children draws what the element draws inside it, unless it cannot.
@@ -818,7 +1039,12 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		els, in, under, ok := sel.inside(el, path, sel.parts)
 		inner := sel
 		inner.scope, inner.holder = in, key
+		inner.inFlexWrapRow = isFlexWrapRow(class)
 		return elements(cx, els, under, inner), ok
+	}
+	var textLayout func([]core.TextLine)
+	if sel.textLines != nil {
+		textLayout = func(lines []core.TextLine) { sel.textLines.record(key, lines) }
 	}
 	switch el.Kind {
 	case "box":
@@ -829,6 +1055,15 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		}
 		boxStyle := glass
 		boxStyle.Mask = mask.Mask
+		boxStyle.Shadows = shadows
+		if itemStyle.FlexShrink.IsSet() {
+			boxStyle.FlexShrink = itemStyle.FlexShrink
+		}
+		applyExt(&boxStyle)
+		if !sel.wireframe && ext.Noise > 0 {
+			class = strings.TrimSpace(class + " overflow-hidden")
+			kids = append(kids, noiseOverlay(ext.Noise))
+		}
 		return core.View{Class: class, Style: boxStyle, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, boxSel.wireBoxStyle(cx)), Selected: selected,
 			Children: kids}
 	case "slot":
@@ -838,16 +1073,49 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 			kids = []core.Node{core.Icon{SVG: lucide.SquareDashed(), Class: "size-5 text-muted-foreground"}}
 			class = "min-h-10 items-center justify-center rounded-lg border border-dashed border-border " + class
 		}
-		return core.View{Class: class, Style: glass, Label: el.Text, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireBoxStyle(cx)), Selected: selected,
+		slotStyle := glass
+		slotStyle.Shadows = shadows
+		if itemStyle.FlexShrink.IsSet() {
+			slotStyle.FlexShrink = itemStyle.FlexShrink
+		}
+		return core.View{Class: class, Style: slotStyle, Label: el.Text, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireBoxStyle(cx)), Selected: selected,
 			Children: kids}
 	case "text":
-		if key := el.Attr("key"); key != "" {
-			return core.Text{ContentFunc: func() string { return sel.assets.say(sel.lang(cx), key, el.Text) }, Class: class,
-				OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
+		if i18nKey := el.Attr("key"); i18nKey != "" {
+			return core.Text{ContentFunc: func() string { return sel.assets.say(sel.lang(cx), i18nKey, el.Text) }, Class: class, Style: itemStyle,
+				OnPress: press, OnLayout: layout, OnTextLayout: textLayout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
 		}
-		return core.Text{Content: el.Text, Class: class, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
+		return core.Text{Content: el.Text, Class: class, Style: itemStyle, OnPress: press, OnLayout: layout, OnTextLayout: textLayout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
+	case "rich":
+		elSpans := el.Spans()
+		spans := make([]core.Span, 0, len(elSpans))
+		for _, sp := range elSpans {
+			span := core.Span{Class: sel.classes(sp.Attr("class"))}
+			if k := sp.Attr("key"); k != "" {
+				fb := sp.Text
+				span.ContentFunc = func() string { return sel.assets.say(sel.lang(cx), k, fb) }
+			} else {
+				span.Content = sp.Text
+			}
+			if t, ok := sp.Tap(); ok {
+				tapVal := t
+				span.OnPress = func(ev core.PressEvent) {
+					if !ev.Modifiers.Alt {
+						sel.tap(tapVal, sel.screen, sel.outlet)
+						return
+					}
+					sel.choose(id)
+				}
+			}
+			spans = append(spans, span)
+		}
+		return core.Text{Spans: spans, Class: class, Style: itemStyle, OnPress: press, OnLayout: layout, OnTextLayout: textLayout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
 	case "icon":
-		return core.Icon{SVG: iconNamed(el.Text)(), Class: class, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
+		iconSVG, ok := resolveIconSVG(el.Text, origClass, customSVGAssets(sel.assets), vars, sel.modes, dark, base)
+		if !ok {
+			iconSVG = lucide.Circle()
+		}
+		return core.Icon{SVG: iconSVG, Class: class, Style: itemStyle, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireTextStyle(cx))}
 	case "image":
 		if sel.wireframe {
 			return sel.wireImage(cx, class, el.Text, testID, press, layout, hide)
@@ -905,11 +1173,13 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		return core.View{Class: "h-40 overflow-hidden " + class, Role: core.RoleImage, Label: el.Text, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: hide,
 			Children: modelDrawing(cx, el, key, pic, sel)}
 	case "svg":
-		doc, err := core.ParseSVG([]byte(el.Text))
+		doc, err := core.ParseSVG([]byte(svgResolveVars(el.Text, vars, sel.modes, dark, base)))
 		if err != nil {
 			return placeholder(lucide.ImageOff)
 		}
-		return core.SVGView{SVG: doc, Class: class, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireSVGStyle(cx))}
+		svgStyle := itemStyle
+		svgStyle.Shadows = shadows
+		return core.SVGView{SVG: doc, Class: class, Style: svgStyle, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, sel.wireSVGStyle(cx))}
 	case "use":
 		els, in, under, ok := sel.inside(el, path, sel.parts)
 		if !ok {
@@ -918,12 +1188,30 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 		inner := sel
 		inner.scope, inner.holder = in, key
 		if !flowfile.Rooted(els) {
+			useClass := resolveBreakpoints(sel.classes(flowfile.UseClass(el, sel.parts[el.Text])), sel.artboardW)
+			useShadows, useClass := glowExtractShadows(useClass, vars, sel.modes, dark, base)
+			useExt, useClass := extractExtendedStyle(useClass, vars, sel.modes, dark, base)
 			useGlass := glassStyle(flowfile.UseGlass(el, sel.parts[el.Text]))
 			if sel.wireframe {
 				useGlass = core.Style{}
+				useShadows = nil
 			}
-			return core.View{Class: sel.classes(flowfile.UseClass(el, sel.parts[el.Text])), Style: useGlass, Label: el.Text, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, inner.wireBoxStyle(cx)), Selected: selected,
-				Children: elements(cx, els, under, inner)}
+			useGlass.Shadows = useShadows
+			if sel.inFlexWrapRow && !hasFlexShrinkLock(useClass) {
+				useGlass.FlexShrink = core.Shrink(1)
+			}
+			if shouldUseContinuousCurve(useGlass) || useExt.Squircle {
+				useGlass.BorderCurve = core.BorderCurveContinuous
+			}
+			applyStrokeAlign(&useGlass, useExt.StrokeAlign)
+			inner.inFlexWrapRow = isFlexWrapRow(useClass)
+			useKids := elements(cx, els, under, inner)
+			if !sel.wireframe && useExt.Noise > 0 {
+				useClass = strings.TrimSpace(useClass + " overflow-hidden")
+				useKids = append(useKids, noiseOverlay(useExt.Noise))
+			}
+			return core.View{Class: useClass, Style: useGlass, Label: el.Text, OnPress: press, OnLayout: layout, TestID: testID, StyleFunc: mergeStyleFunc(hide, inner.wireBoxStyle(cx)), Selected: selected,
+				Children: useKids}
 		}
 		// The component's element at its top, which took the use's
 		// classes, draws in the use's place.
@@ -938,6 +1226,60 @@ func elementBody(cx *core.Scope, el flowfile.Element, path []int, sel selection)
 			}
 		}}
 		return element(cx, els[0], append(slices.Clone(under), 0), inner)
+	case "scroll", "chart", "table", "calendar", "map", "overlay",
+		"switch", "slider", "input", "select", "checkbox", "radio", "segmented", "progress", "avatar":
+		pStyle := glass
+		pStyle.Mask = mask.Mask
+		pStyle.Shadows = shadows
+		if itemStyle.FlexShrink.IsSet() {
+			pStyle.FlexShrink = itemStyle.FlexShrink
+		}
+		applyExt(&pStyle)
+		var pal ui.Palette
+		if cx != nil {
+			pal = ui.ColorsOf(cx).Now()
+		}
+		env := primitiveEnv{
+			CX:          cx,
+			Key:         key,
+			Vars:        vars,
+			Modes:       sel.modes,
+			Dark:        dark,
+			Lang:        sel.lang(cx),
+			Palette:     pal,
+			Interactive: sel.interactive,
+			Wireframe:   sel.wireframe,
+			ArtboardW:   sel.artboardW,
+			ReadAsset: func(relPath string) ([]byte, bool) {
+				p, ok := flowfile.AssetPath(relPath)
+				if !ok {
+					return nil, false
+				}
+				a, exists := sel.assets[p]
+				if !exists {
+					return nil, false
+				}
+				data := a.bytes()
+				return data, len(data) > 0
+			},
+			Say: func(k, fallback string) string {
+				return sel.assets.say(sel.lang(cx), k, fallback)
+			},
+			State:    sel.previewState,
+			OnLayout: layout,
+			TestID:   testID,
+			Hide:     hide,
+		}
+		renderKids := func(_ flowfile.Element) []core.Node {
+			kids, _ := children()
+			if !sel.wireframe && ext.Noise > 0 {
+				kids = append(kids, noiseOverlay(ext.Noise))
+			}
+			return kids
+		}
+		if node, ok := renderPrimitive(el, class, pStyle, env, renderKids); ok {
+			return node
+		}
 	}
 	return core.Group{}
 }
@@ -1112,7 +1454,7 @@ func unknownClasses(s flowfile.Screen, vars *flowfile.Variables) []string {
 	var out []string
 	add := func(class string) {
 		for _, c := range core.UnknownClasses(class) {
-			if !slices.Contains(out, c) && !knownByVariables(c, vars) {
+			if !slices.Contains(out, c) && !knownByVariables(c, vars) && !glowKnownClass(c, vars) && !extStyleKnownClass(c) && !breakpointKnownClass(c) {
 				out = append(out, c)
 			}
 		}
@@ -1137,4 +1479,17 @@ func unknownClasses(s flowfile.Screen, vars *flowfile.Variables) []string {
 		}
 	}
 	return out
+}
+
+func isFlexWrapRow(class string) bool {
+	return hasClass(class, "flex-row", "flex-row-reverse") && hasClass(class, "flex-wrap", "flex-wrap-reverse")
+}
+
+func hasFlexShrinkLock(class string) bool {
+	return hasClass(class, "shrink", "shrink-", "flex-none", "flex-initial", "flex-auto", "flex-1", "w-", "size-", "whitespace-nowrap", "text-nowrap", "absolute", "fixed")
+}
+
+func looksLikeSVGBytes(data []byte) bool {
+	head := data[:min(len(data), 1024)]
+	return strings.Contains(strings.ToLower(string(head)), "<svg")
 }

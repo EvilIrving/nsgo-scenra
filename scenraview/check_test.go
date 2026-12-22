@@ -59,3 +59,75 @@ func TestCheckTellsTheProblemsWithoutAnEditor(t *testing.T) {
 		t.Error("a missing file checked")
 	}
 }
+
+func TestCheckValidatesProjectConfigYAML(t *testing.T) {
+	validDir := folderOfFiles(t, map[string]string{
+		"home.scenra":      "design\ntext \"Home\"\n",
+		"motion.yaml":      "version: 1\nsprings:\n  snap:\n    stiffness: 200\n    ratio: 1\n",
+		".scenra-map.yaml": "components:\n  btn:\n    swiftui:\n      symbol: PrimaryButton\n",
+		".scenra-lib.yaml": "libraries:\n  - name: core\n    path: ../core\n    include: [components, variables]\n",
+	})
+	got, found, err := Checked(validDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found || !strings.HasSuffix(got, "No problems found.\n") {
+		t.Fatalf("expected valid project config to pass, found=%v:\n%s", found, got)
+	}
+
+	cases := []struct {
+		name      string
+		file      string
+		content   string
+		wantError string
+	}{
+		{
+			name:      "broken motion.yaml",
+			file:      "motion.yaml",
+			content:   "version: 1\nsprings:\n  snap:\n    stiffness: -1\n",
+			wantError: "stiffness must be positive",
+		},
+		{
+			name:      "broken .scenra-map.yaml",
+			file:      ".scenra-map.yaml",
+			content:   "unknown_field: 1\n",
+			wantError: "unknown_field",
+		},
+		{
+			name:      "broken .scenra-lib.yaml",
+			file:      ".scenra-lib.yaml",
+			content:   "libraries:\n  - name: core\n    path: ../core\n    include: [bogus]\n",
+			wantError: "invalid include kind",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := folderOfFiles(t, map[string]string{
+				"home.scenra": "design\ntext \"Home\"\n",
+				tc.file:       tc.content,
+			})
+			report, found, err := Checked(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !found {
+				t.Fatalf("expected problems=true for %s:\n%s", tc.file, report)
+			}
+			if !strings.Contains(report, tc.file) || !strings.Contains(report, tc.wantError) {
+				t.Fatalf("expected %q and %q in report:\n%s", tc.file, tc.wantError, report)
+			}
+		})
+	}
+
+	// Broken config YAML is still caught when a folder has no .scenra files yet.
+	emptyWithBadMotion := folderOfFiles(t, map[string]string{
+		"motion.yaml": "version: 1\nsprings:\n  snap:\n    stiffness: -1\n",
+	})
+	report, found, err := Checked(emptyWithBadMotion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !found || !strings.Contains(report, "motion.yaml") || !strings.Contains(report, "stiffness must be positive") {
+		t.Fatalf("expected empty folder with broken motion.yaml to fail, found=%v:\n%s", found, report)
+	}
+}

@@ -300,3 +300,37 @@ text "SerifToken" class="font-(--font-serif)"
 		}
 	}
 }
+
+func TestFontLoadErrorsRecordedAndCleared(t *testing.T) {
+	var reg fontRegistry
+	var failErr error
+	reg.register = func(_ *core.Scope, data []byte) error {
+		if string(data) == "bad-font" {
+			return failErr
+		}
+		return nil
+	}
+	failErr = os.ErrInvalid
+	bad := assets{
+		"assets/fonts/Broken.ttf": {data: []byte("bad-font")},
+		"assets/fonts/Good.ttf":   {data: []byte("good-font")},
+	}
+	reg.registerAll(nil, bad)
+	errs := reg.loadErrors()
+	if len(errs) != 1 || errs[0].Path != "assets/fonts/Broken.ttf" || errs[0].Err == "" {
+		t.Fatalf("loadErrors() = %+v, want single Broken.ttf error", errs)
+	}
+	// Rescanning unchanged bytes keeps the recorded error deterministically.
+	reg.registerAll(nil, bad)
+	if again := reg.loadErrors(); len(again) != 1 || again[0].Path != "assets/fonts/Broken.ttf" {
+		t.Fatalf("second loadErrors() = %+v, want Broken.ttf preserved", again)
+	}
+	// Replacing the broken file with valid font bytes clears the path error.
+	fixed := assets{
+		"assets/fonts/Broken.ttf": {data: []byte("good-font-v2")},
+	}
+	reg.registerAll(nil, fixed)
+	if cleared := reg.loadErrors(); len(cleared) != 0 {
+		t.Fatalf("loadErrors() after valid replacement = %+v, want empty", cleared)
+	}
+}
