@@ -212,3 +212,317 @@ showInExplorer: 在资源管理器中显示
 showInFileManager: 在文件管理器中显示
 copyPath: 复制路径
 revealFailed: "无法显示文件：{error}"
+motionLab: 动效实验室
+motion: 动效
+designAudit: 设计审查
+audit: 审查
+exportWithOptions: 导出选项…
+inspPoster: 封面
+inspMask: 遮罩
+inspVariant: 变体
+inspState: 状态
+inspWidth: 宽度
+inspHeight: 高度
+inspPreview: 预览
+inspApply: 应用
+inspAddNote: 添加备注
+inspDuplicate: 复制
+inspMoveUp: 上移
+inspMoveDown: 下移
+inspWrapInBox: 包入容器
+inspUnwrapBox: 解除容器
+inspAddChild: 添加子元素
+inspAddNode: 添加节点
+inspDeleteNode: 删除节点
+inspLayout: 布局
+inspAlign: 对齐
+inspJustify: 分布
+inspSpacing: 间距
+inspPadding: 内边距
+inspGap: 间隔
+inspRadius: 圆角
+inspOpacity: 不透明度
+inspTypography: 排版
+inspFontSize: 字号
+inspFontWeight: 字重
+inspLineHeight: 行高
+inspLetterSpacing: 字距
+inspColors: 颜色
+inspBackground: 填充
+inspTextColor: 文字
+inspThemeRoles: 主题
+inspNone: 无
+inspColumn: 纵排
+inspRow: 横排
+inspNewStep: 新步骤
+inspDecrease: 减小
+inspIncrease: 增大
+inspInvalidNumber: 请输入有效数字
+inspInvalidTap: 点击动作格式无效
+inspInvalidKey: 键名格式无效
+inspInvalidName: 名称格式无效
+inspInvalidMode: 模式名称无效
+inspInvalidMask: 遮罩格式无效
+inspInvalidIcon: 未知图标
+inspInvalidComponent: 组件名称无效
+inspInvalidSVG: SVG 内容无效
+inspInvalidHost: 宿主名称无效
+inspInvalidState: 状态格式无效
+localesTab: 多语言
+createVariables: 创建 variables.yaml
+addVariable: 添加变量
+addMode: 添加模式
+varName: 名称
+varNameHint: accent, radius, sm
+varGroup: 分组
+varGroupHint: 可选，例如 space
+varValue: 值
+varValueHint: "#2563eb, 12px, var(--brand)"
+varSplitMode: 浅色 / 深色
+varSingleMode: 单一值
+varModeKeyHint: light, dark, tea dark, default
+varAddModeValue: 添加模式值
+varAxis: 维度
+varAxisHint: brand, density
+varModes: 模式列表
+varModesHint: coffee, tea, matcha
+varRemoveMode: 移除模式
+varFromShades: 色阶
+varActions: 操作
+varInherited: 继承自父项目。创建本地副本后再编辑。
+varCopyLocal: 创建本地副本
+varLocked: 请等待助手完成后再编辑。
+varConfirmDelete: 确认删除？
+varOnlyColors: 只有颜色可以在浅色和深色下不同，其他类型的值两边需要一致
+varEmptyWithFile: 还没有定义变量，请在上方添加。
+varDuplicateName: "变量 --{name} 已存在"
+varNotFound: "变量 --{name} 未在 variables.yaml 中直接定义"
+varDerivedDelete: "变量 --{name} 由 shades() 生成，请改 --{parent}"
+varMixedKinds: "变量 --{name} 在不同模式下的值类型不一致"
+varNeedAxisModes: 请输入维度名称和至少一个模式
+varNeedName: 请输入变量名称
+varNeedModeKey: 请输入模式键
+varNeedModeExpr: 请输入值表达式
+varDupModeKey: "模式“{mode}”重复"
+varNeedCases: 请至少添加一个模式值
+varNeedModeAxis: "“{axis}”不是 variables.yaml 中的模式列表"
+localeSearch: 搜索键名或文案
+localeMissingOnly: 仅看缺失
+localeAddKey: 添加键
+localeAddLanguage: 添加语言
+localeCreateEn: 创建 locales/en.yaml
+localeKey: 键名
+localeKeyHint: signInTitle
+localeValue: 文案
+localeValueHint: 登录
+localeLangTag: 语言标签
+localeLangHint: zh-Hans, ja, fr
+localeMissing: 缺失
+localeInherited: 继承
+localeCopyLocal: 复制
+localeEmpty: 还没有语言文件。创建 locales/en.yaml 以添加多语言文案。
+localeNoMatches: 没有符合筛选条件的键。
+localeAllTargets: 全部
+localeTargets: 语言文件
+localeNeedKey: 请输入文案键名
+localeInvalidKey: "键名“{key}”开头应为字母，且只含字母、数字和下划线"
+localeNeedTarget: 请至少选择一个本地语言文件
+localeNeedLang: 请输入 BCP 47 语言标签
+localeInvalidLang: "“{tag}”不是有效的 BCP 47 语言标签"
+localeLangExists: "locales/{lang}.yaml 已存在"
+localeNoCatalogs: 请先创建本地语言文件
+localeCreate: 创建
+localeEditLabel: 编辑翻译
+localeClear: 清除
+localeBroken: "语言文件无法读取：{detail}"
+localeBadName: "语言文件名不规范：{name}"
+localeNoParent: 无法读取继承的文件
+localeOverride: 继承
+localeModeFmt: "模式：{mode}"
+canvasAddBox: 添加容器
+canvasAddText: 添加文本
+canvasAddIcon: 添加图标
+canvasAddImage: 添加图片
+canvasDefaultText: 文本
+canvasDefaultImageLabel: 图片
+canvasInlineTextLabel: 编辑文本
+canvasCrop: 裁剪
+canvasDone: 完成
+canvasResizeRight: 调整宽度
+canvasResizeBottom: 调整高度
+canvasResizeCorner: 调整尺寸
+motionBadgePresets: 默认预设
+motionBadgeUnsaved: 未保存
+motionReducedMotion: 减少动态
+motionCreateFile: 创建 motion.yaml
+motionRevert: 还原
+motionMissingBanner: "此项目尚无 motion.yaml，已加载 GestureGuide 默认预设（snap: k=200 ratio=1，reveal: k=110 ratio=1，bounce: k=80 b=18，elastic: k=320 b=16，decay 0.998，rubberBand 0.55/200/0.2）。"
+motionSandboxTitle: 拖拽与回弹画布
+motionDragHint: 将圆盘拖出边界，感受橡皮筋阻力
+motionPulse: 脉冲
+motionFlick: 轻甩
+motionReset: 重置
+motionMetricOvershoot: 过冲
+motionMetricSettling: 稳定时间
+motionMetricCritical: 临界阻尼 b
+motionMetricRatio: 阻尼比
+motionRegimeUnderdamped: 欠阻尼
+motionRegimeCritical: 临界阻尼
+motionRegimeOverdamped: 过阻尼
+motionRegimeZero: 无阻尼
+motionCurveTitle: 响应曲线（0 到 1.5 秒，4ms 欧拉积分）
+motionLegendPos: x(t)
+motionLegendVel: v(t)
+motionLegendSettle: 稳定
+motionCurveDecayTitle: 衰减轨迹
+motionCurveBandTitle: 橡皮筋阻力曲线
+motionTunerTitle: 参数
+motionCatSprings: 弹簧
+motionCatDecays: 衰减
+motionCatBands: 橡皮筋
+motionCatGestures: 手势
+motionAddPlaceholder: 新参数名称
+motionAdd: 添加
+motionPresetsLabel: 预设
+motionFieldStiffness: 刚度 (k)
+motionFieldDamping: 阻尼 (b)
+motionFieldMass: 质量 (m)
+motionFieldDecel: 减速度
+motionFieldBounce: 回弹
+motionFieldClamp: 限制边界
+motionFieldCoeff: 系数
+motionFieldRange: 范围 (pt)
+motionFieldVelScale: 速度系数
+motionFieldTouchSlop: 触发距离 (pt)
+motionFieldVelWindow: 速度窗口 (ms)
+motionFieldHoldMs: 长按时长 (ms)
+motionFieldDoubleTouch: 双击间隔 (ms)
+motionFieldSwipeThresh: 滑动阈值 (pt)
+motionFieldSwipeVel: 滑动速度 (pt/s)
+motionFieldAxisLock: 轴向约束
+motionFieldArbitration: 冲突仲裁
+motionOptionNone: 默认
+motionNoTokens: 此分类下还没有参数。
+motionExportTitle: 代码导出
+motionCopy: 复制
+motionCopied: 已复制
+motionTabNSGo: NSGo
+motionTabSwiftUI: SwiftUI
+motionTabCompose: Compose
+motionTabCSS: CSS
+motionEmptyExport: // 尚未定义动效参数。
+motionBrokenTitle: "无法解析 {path}：{error}"
+motionFixPrompt: "修复 {path} 使其可正常解析：{error}"
+motionNameEmptyErr: 请输入参数名称。
+motionNameExistsErr: "参数“{name}”已存在。"
+motionSavedStatus: 已保存 motion.yaml。
+motionCreatedStatus: 已创建 motion.yaml。
+motionNoFolderErr: 请先打开项目文件夹再保存 motion.yaml。
+motionDecayProjLabel: "1200 pt/s 轻甩滑行 {distance} pt"
+motionAxisTimeZero: 0s
+motionAxisTimeMid: 0.5s
+motionAxisTimeOne: 1.0s
+motionAxisTimeEnd: 1.5s
+motionPuckLabel: 拖动我
+auditScopeLabel: 范围
+auditScopeCurrentFile: 当前文件
+auditScopeWholeProject: 整个项目
+auditBudgetLabel: 资源预算（字节）
+auditBudgetHint: 491520 = 480 KB，0 表示不限
+auditBudgetInvalid: 请输入不小于 0 的整数。
+auditRefresh: 刷新
+auditRunning: 检查中…
+auditSeverityAll: 全部
+auditSeverityError: 错误
+auditSeverityWarning: 警告
+auditNoFolder: 打开项目文件夹以运行设计审查。
+auditNoFileSelected: 请先打开 Scenra 文件，或将范围切换为整个项目。
+auditNoIssues: 未发现设计问题。
+auditNoMatchingIssues: 没有符合当前筛选条件的问题。
+auditCheckedFiles: "已检查 {count} 个文件"
+auditIssueSummary: "{total} 个问题（{errors} 个错误，{warnings} 个警告）"
+auditRuleContrastAA: 对比度 AA
+auditRuleTouchTarget: 点击热区
+auditRuleDarkMode: 深色模式
+auditRuleAssetBudget: 资源预算
+auditRuleUnknownClass: 未知样式类
+auditRuleLayout: 布局
+auditRuleParse: 解析
+exportTitle: 导出
+exportTargetLabel: 目标
+exportScopeFile: 当前文件
+exportScopeElement: 选中图层
+exportScopeFlow: 流程图
+exportDesignLabel: 项目
+exportAllFlows: 全部流程
+exportFormatLabel: 格式
+exportScaleLabel: 倍率
+exportThemeLabel: 主题
+exportThemeFollow: 跟随编辑器
+exportLangLabel: 语言
+exportLangFollow: 跟随编辑器
+exportModeLabel: 变量模式
+exportModePlaceholder: 例如 compact dark
+exportQualityLabel: JPEG 质量
+exportMaxBytesLabel: 体积上限
+exportMaxBytesHint: 可选，例如 491520（480 KB）
+exportOutputLabel: 输出路径
+exportOutputHint: 可选文件或文件夹路径（留空则保存到临时文件）
+exportBrowse: 文件夹…
+exportClose: 关闭
+exportAction: 导出
+exportAll: 导出文件内全部
+exporting: 导出中…
+exportReveal: 显示文件
+exportNoFile: 请先打开 Scenra 文件再导出。
+exportSVGFlowNote: 流程图暂不支持导出为 SVG。
+exportInvalidMaxBytes: 体积上限请留空或填写不小于 0 的整数。
+exportBatchPickDir: 选择输出文件夹
+exportBatchDone: "已导出 {ok}/{total} 项（{size}）到 {dir}"
+exportBatchPartial: "已导出 {ok}/{total} 项。错误：{errors}"
+exportResultTitle: 已导出
+previewPlay: 预览
+previewStop: 停止预览
+previewReset: 重置预览
+board: 画板
+boardFitAll: 缩放至全部
+boardEmpty: 当前项目还没有画板。
+boardAutoLayout: 自动排列
+canvasGrid: 布局网格
+canvasCopyStyle: 复制样式
+canvasPasteStyle: 粘贴样式
+canvasAlignLeft: 左对齐
+canvasAlignCenter: 水平居中
+canvasAlignRight: 右对齐
+canvasAlignTop: 顶对齐
+canvasAlignMiddle: 垂直居中
+canvasAlignBottom: 底对齐
+canvasDistributeH: 水平分布
+canvasDistributeV: 垂直分布
+canvasShapes: 矢量图形
+canvasShapeRect: 矩形
+canvasShapeEllipse: 椭圆
+canvasShapeLine: 直线
+canvasShapePolygon: 多边形
+canvasShapeStar: 星形
+canvasBoolUnite: 联合
+canvasBoolSubtract: 减去
+canvasBoolIntersect: 交集
+canvasBoolExclude: 差集
+auditRuleFont: 字体
+propChartType: 图表类型
+propLegend: 图例
+propSmooth: 平滑曲线
+propStriped: 斑马纹
+propSortable: 可排序
+propSelectable: 可选择
+propMapTheme: 地图主题
+propZoom: 缩放
+propOverlayKind: 弹层类型
+propOverlaySide: 方向
+propOpen: 默认展开
+propChecked: 选中
+propOptions: 选项
+propDisabled: 禁用
+propTrigger: 触发器
+propValue: 数值

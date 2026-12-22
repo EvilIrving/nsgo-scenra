@@ -23,6 +23,9 @@ type tree struct {
 	// holds a project, so ProjectFiles keeps what tells a scan where the
 	// projects are.
 	found func(p string)
+	// skipLibs skips loading .scenra-lib.yaml manifests so library scans
+	// stay non-transitive.
+	skipLibs bool
 }
 
 // disk is the local disk.

@@ -301,11 +301,22 @@ func designExportTool(cx *core.Scope, e *Editor) core.Node {
 		}
 		hasSel := !e.empty() && e.cur().element.Get() != ""
 		if !hasSel {
-			return ui.IconButton{
-				Icon:    lucide.ImageDown,
-				Label:   tr.ExportPNG(),
-				OnPress: e.ExportPNG,
-				TestID:  "design-export-png",
+			return core.View{
+				Style: core.Style{Direction: core.Row, Gap: 2},
+				Children: []core.Node{
+					ui.IconButton{
+						Icon:    lucide.ImageDown,
+						Label:   tr.ExportPNG(),
+						OnPress: e.ExportPNG,
+						TestID:  "design-export-png",
+					},
+					ui.IconButton{
+						Icon:    lucide.SlidersHorizontal,
+						Label:   tr.ExportWithOptions(),
+						OnPress: e.ShowExportDialog,
+						TestID:  "design-export-options",
+					},
+				},
 			}
 		}
 		open := core.NewSignal(cx, false)
@@ -328,6 +339,13 @@ func designExportTool(cx *core.Scope, e *Editor) core.Node {
 					Icon:     lucide.ImageDown,
 					OnSelect: e.ExportPNG,
 					TestID:   "design-export-design",
+				},
+				ui.MenuSeparator{},
+				ui.MenuItem{
+					Text:     tr.ExportWithOptions(),
+					Icon:     lucide.SlidersHorizontal,
+					OnSelect: e.ShowExportDialog,
+					TestID:   "design-export-options",
 				},
 			},
 			TestID: "design-export-png",
@@ -417,6 +435,7 @@ func (w Window) Render(cx *core.Scope) core.Node {
 				composer.Set(b.Size.Height)
 			}
 		}, Children: []core.Node{assistantPane(cx, e.a, false, true)}}}},
+		exportDialog(cx, e, e.exportOpen),
 	}}
 }
 

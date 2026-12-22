@@ -136,6 +136,41 @@ var commands = []command{
 	{name: "check", args: "PATH...", summary: "Tell the problems of the Scenra files of folders or files, without the app; exits 1 when there are some.", flags: func(fs *flag.FlagSet) func(*run, []string) int {
 		return (*run).check
 	}},
+	{name: "import", args: "FILE [OUT_DIR]", summary: "Import a Figma .fig archive or REST JSON document into a Scenra project.", flags: func(fs *flag.FlagSet) func(*run, []string) int {
+		varsPath := fs.String("vars", "", "attach a Figma REST variables `JSON` file when importing REST JSON")
+		extractVectors := fs.Bool("extract-vectors", false, "write vector nodes to assets/icons/*.svg and emit image elements")
+		return func(c *run, args []string) int {
+			var fwd []string
+			if *varsPath != "" {
+				fwd = append(fwd, "--vars", *varsPath)
+			}
+			if *extractVectors {
+				fwd = append(fwd, "--extract-vectors")
+			}
+			if c.json {
+				fwd = append(fwd, "--json")
+			}
+			fwd = append(fwd, args...)
+			return runImport(fwd, c.stdout, c.stderr)
+		}
+	}},
+	{name: "tokens", args: "import|export ...", summary: "Import or export W3C DTCG 2025.10 tokens.json with variables.yaml.", flags: func(fs *flag.FlagSet) func(*run, []string) int {
+		return func(c *run, args []string) int {
+			var fwd []string
+			if c.json {
+				fwd = append(fwd, "--json")
+			}
+			fwd = append(fwd, args...)
+			return runTokens(fwd, c.stdout, c.stderr)
+		}
+	}},
+	{name: "mcp", summary: "Run a stdio MCP server exposing the running Scenra's tools and offline check.", app: true, flags: func(fs *flag.FlagSet) func(*run, []string) int {
+		folder := fs.String("folder", "", "the `DIR` to use as the default project folder when calls omit tab and folder")
+		return func(c *run, args []string) int {
+			c.folder = *folder
+			return c.mcp(args)
+		}
+	}},
 }
 
 // run is a command running: what it reads and where it writes, its common flags, and whether Scenra, started for it, comes to the front.

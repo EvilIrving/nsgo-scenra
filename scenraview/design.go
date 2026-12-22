@@ -427,10 +427,13 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 	})
 	// turn is the model the user is turning.
 	turn := core.NewSignal(cx, turning{})
+	editState := newCanvasEditState(cx, e)
+	canvasBindShortcuts(cx, e, nil)
 	sel := selection{
-		live:    true,
-		models:  e.opts.Models,
-		turning: func() string { return turn.Get().key },
+		live:       true,
+		models:     e.opts.Models,
+		canvasEdit: canvasHooksFor(e, editState),
+		turning:    func() string { return turn.Get().key },
 		camera: func(key string, el flowfile.Element) flowfile.Camera {
 			if t := turn.Get(); t.key == key {
 				return t.camera
@@ -448,10 +451,21 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 		tap: func(t flowfile.Tap, screen int, outlet string) {
 			switch t.Action {
 			case flowfile.TapOpen:
+				if e.PreviewMode() && e.previewState != nil {
+					name, id := t.Opens()
+					target := name
+					if id != "" {
+						target += "#" + id
+					}
+					e.previewState.Push(target, "push")
+				}
 				if !play.open(t, screen) {
 					e.tapOpen(t, screen)
 				}
 			case flowfile.TapClose:
+				if e.PreviewMode() && e.previewState != nil {
+					e.previewState.Pop()
+				}
 				if t.Target == "" {
 					if !play.close(outlet) {
 						e.tapClose()
@@ -592,8 +606,15 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 		tappable.Set(false)
 	})
 	picture := core.Dynamic(func(cx *core.Scope) core.Node {
+		previewing := e.PreviewMode()
 		sel.parts, sel.assets = look.Get().parts, look.Get().assets
 		sel.wireframe, sel.zoom = e.Wireframe(), c.Zoom
+		sel.interactive = previewing
+		if previewing {
+			sel.previewState = e.previewState
+		} else {
+			sel.previewState = nil
+		}
 		shownLocale := e.shownLocale(cx)
 		sel.locale = func() string { return e.shownLocale(cx) }
 		sel.appearance = e.DesignTheme()
@@ -659,9 +680,26 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 						Children: []core.Node{framed(i, screenView(cx, s, i, sel))}})
 			}
 		}
-		// The camera's pointer layer takes the pointer over the designs.
-		return core.View{TestID: "design", Style: style, PointerEvents: core.PointerEventsNone,
-			Children: append(append(append(screens, taps(s)), notePins(cx, s, sel, c.Zoom, glow)...), hover, selected)}
+		// During live preview, pointer events reach rendered controls, scrolls,
+		// overlays, charts, and tables directly; otherwise the camera's pointer
+		// layer takes events for edit-mode selection.
+		pe := core.PointerEventsNone
+		if previewing {
+			pe = core.PointerEventsAuto
+			_ = SpringFromMotion(readProjectMotion(e), "reveal")
+		}
+		gridOverlay := canvasLayoutGridOverlay(cx, e, s, origins, measured, sel.hosted)
+		extra := append([]core.Node{taps(s), gridOverlay}, notePins(cx, s, sel, c.Zoom, glow)...)
+		if !previewing {
+			extra = append(extra, hover, selected)
+			for _, mk := range e.multiSelected.Get() {
+				if mk != "" && mk != sel.selected() {
+					extra = append(extra, mark(func() string { return mk }, 1.5, "design-multi-selected"))
+				}
+			}
+		}
+		return core.View{TestID: "design", Style: style, PointerEvents: pe,
+			Children: append(screens, extra...)}
 	})
 	tool := func(icon func() *core.SVG, label string, press func(), testID string) core.Node {
 		return ui.IconButton{Icon: icon, Label: label, OnPress: press, TestID: testID}
@@ -676,9 +714,11 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 		designLocaleTool(cx, e, "design"),
 		designThemeTool(cx, e, "design"),
 		designExportTool(cx, e),
+		canvasSoloToolbar(cx, e, &sel),
 		core.Show{When: func() bool { return hasTaps() || len(e.cur().doc.Get().Notes()) > 0 }, Then: func(*core.Scope) core.Node {
 			return tool(lucide.MousePointerClick, tr.ShowTaps(), flash, "design-show-taps")
 		}},
+		canvasQuickCreateToolbar(cx, e),
 	)
 	bar := canvasToolbar(cx, toolbar, tools...)
 	// The camera hands the pointer on at points of the designs: a press
@@ -686,7 +726,13 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 	// opens its component's file, and empty space leaves a double press
 	// to zoom.
 	press := func(at core.Point, ev core.PressEvent) bool {
+		if e.PreviewMode() {
+			return false
+		}
 		path, tap, screen, outlet := targetAt(at)
+		if ev.Clicks >= 2 && editState.handleDoublePress(e, path, tap != nil, ev.Modifiers.Alt) {
+			return true
+		}
 		if ev.Clicks >= 2 && (tap == nil || ev.Modifiers.Alt) && sel.enter(path) {
 			return true
 		}
@@ -694,10 +740,18 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 			sel.tap(*tap, screen, outlet)
 			return true
 		}
+		if ev.Modifiers.Shift && path != "" {
+			canvasToggleMultiSelect(e, path)
+			return true
+		}
+		e.multiSelected.Set(nil)
 		sel.choose(path)
 		return path != ""
 	}
 	pointAt := func(at core.Point, over bool) {
+		if e.PreviewMode() {
+			return
+		}
 		path, tap := "", (*flowfile.Tap)(nil)
 		if over {
 			path, tap, _, _ = targetAt(at)
@@ -708,15 +762,22 @@ func designPane(cx *core.Scope, e *Editor) core.Node {
 		})
 	}
 	sized := core.View{OnLayout: func(b core.Bounds) { content.Set(b.Size) }, Children: []core.Node{picture}}
+	modelBounds := func(key string) (core.Bounds, bool) {
+		sel.laidOut.Get()
+		return sel.bounds(key)
+	}
 	turner := modelTurner(cx, e, turn, func(src string) bool {
 		p, ok := flowfile.AssetPath(src)
 		_, there := look.Get().assets[p]
 		return ok && there && flowfile.IsModel(p)
-	}, func(key string) (core.Bounds, bool) {
-		sel.laidOut.Get()
-		return sel.bounds(key)
-	})
-	canvas := camera.View{TestID: "design-camera", State: c, Content: core.View{Children: []core.Node{sized, turner}}, OnPress: press, OnHover: pointAt, FitMargin: designFitMargin, MinZoom: minZoom, MaxZoom: maxZoom, Style: overflowing,
+	}, modelBounds)
+	editOverlay := core.Show{
+		When: func() bool { return !e.PreviewMode() },
+		Then: func(cx *core.Scope) core.Node {
+			return canvasEditOverlay(cx, e, editState, hovered.Get, nil, modelBounds, c.Zoom)
+		},
+	}
+	canvas := camera.View{TestID: "design-camera", State: c, Content: core.View{Children: []core.Node{sized, turner, editOverlay}}, OnPress: press, OnHover: pointAt, FitMargin: designFitMargin, MinZoom: minZoom, MaxZoom: maxZoom, Style: overflowing,
 		Cursor: func() core.Cursor {
 			if tappable.Get() {
 				return core.CursorPointer

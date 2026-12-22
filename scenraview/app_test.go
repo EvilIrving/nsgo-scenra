@@ -1078,14 +1078,21 @@ func TestAFileHoldsSeveralFlows(t *testing.T) {
 	app, e := startEditor(t)
 	openPath(t, app, e, pay)
 	app.WaitFor("flow >> label:Ask why", 5*time.Second)
-	app.WaitUntil(5*time.Second, func() bool { return e.chart(0).Ready() && e.chart(1).Ready() })
+	app.WaitUntil(5*time.Second, func() bool {
+		r0, r1 := routedFlowStateFor(e.chart(0)), routedFlowStateFor(e.chart(1))
+		return r0 != nil && r0.Ready() && r1 != nil && r1.Ready()
+	})
 	if !strings.Contains(app.Dump(), `"Refund"`) {
 		t.Fatal("the second flow has no caption")
 	}
 	// pos is where the node with key is in the plane of the flows.
 	pos := func(key string) (float32, float32) {
 		flow, id, _ := splitNode(key)
-		x, y, ok := e.chart(flow).Position(id)
+		rs := routedFlowStateFor(e.chart(flow))
+		if rs == nil {
+			t.Fatalf("%s has no routed flow state", key)
+		}
+		x, y, ok := rs.Position(id)
 		if !ok {
 			t.Fatalf("%s is not laid out", key)
 		}
@@ -1210,7 +1217,10 @@ func TestTheHostHearsSecondaryClicksOnElementsAndNodes(t *testing.T) {
 	app.Press("id:tab-flows")
 	app.Press("id:files >> label:pay")
 	app.WaitFor("flow >> label:Charge card", time.Second)
-	app.WaitUntil(5*time.Second, func() bool { return e.chart(0).Ready() })
+	app.WaitUntil(5*time.Second, func() bool {
+		rs := routedFlowStateFor(e.chart(0))
+		return rs != nil && rs.Ready()
+	})
 	app.HoverAt("id:flow-pointer", core.Point{X: 4, Y: 4})
 	app.RightClick("id:flow-pointer")
 	if len(nodes) != 0 {

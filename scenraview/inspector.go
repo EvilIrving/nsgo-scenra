@@ -2,11 +2,9 @@ package scenraview
 
 import (
 	"encoding/base64"
-	"fmt"
 	"maps"
 	"net/url"
 	"path"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -452,6 +450,31 @@ func inspector(cx *core.Scope, e *Editor, floating bool) core.Node {
 				Trigger: row,
 				Children: []core.Node{
 					ui.MenuItem{
+						Text:     tr.InspMoveUp(),
+						Icon:     lucide.ArrowUp,
+						Disabled: func() bool { return e.locked() || !canMoveElement(e.cur().doc.Get(), key(), -1) },
+						OnSelect: func() {
+							d := e.shown()
+							commitDocSelect(e, d, false, func(f flowfile.File) (flowfile.File, string, bool) {
+								return moveElement(f, key(), -1)
+							})
+						},
+						TestID: "layer-move-up",
+					},
+					ui.MenuItem{
+						Text:     tr.InspMoveDown(),
+						Icon:     lucide.ArrowDown,
+						Disabled: func() bool { return e.locked() || !canMoveElement(e.cur().doc.Get(), key(), 1) },
+						OnSelect: func() {
+							d := e.shown()
+							commitDocSelect(e, d, false, func(f flowfile.File) (flowfile.File, string, bool) {
+								return moveElement(f, key(), 1)
+							})
+						},
+						TestID: "layer-move-down",
+					},
+					ui.MenuSeparator{},
+					ui.MenuItem{
 						Text:     tr.ExportPNG(),
 						Icon:     lucide.ImageDown,
 						OnSelect: func() { e.ExportLayerPNG(key()) },
@@ -462,38 +485,56 @@ func inspector(cx *core.Scope, e *Editor, floating bool) core.Node {
 		},
 	}
 
-	propsBody := core.Dynamic(func(cx *core.Scope) core.Node {
+	// Track the selected target identity separately from document content so
+	// typing into property inputs never tears down and blurs the editor.
+	target := core.NewMemo(cx, func() propTarget {
 		if !hasDoc() {
-			return emptyNote(tr.NoSelection(), "properties-empty")
+			return propTarget{}
 		}
 		d := e.cur()
 		f := d.doc.Get()
 		if f.Kind == flowfile.Chart {
 			if key := d.selected.Get(); key != "" {
-				if n, ok := nodeOf(f, key); ok {
-					return nodeProperties(cx, n, tr)
+				if _, ok := nodeOf(f, key); ok {
+					return propTarget{doc: d, mode: propNode, key: key}
 				}
 			}
 			if i, ok := parseFlowLayer(containerSel.Get()); ok && i < len(f.Flows) {
-				return flowProperties(cx, f.Flows[i], tr)
+				return propTarget{doc: d, mode: propFlow, index: i}
 			}
 			if len(f.Flows) == 1 {
-				return flowProperties(cx, f.Flows[0], tr)
+				return propTarget{doc: d, mode: propFlow, index: 0}
 			}
-			return emptyNote(tr.NoSelection(), "properties-empty")
+			return propTarget{}
 		}
 		if key := d.element.Get(); key != "" {
 			if el, ok := elementOf(f, key); ok {
-				return elementProperties(cx, f, e.assets.Get(), key, el, tr)
+				return propTarget{doc: d, mode: propElement, key: key, elKind: el.Kind}
 			}
 		}
 		if i, ok := parseScreenLayer(containerSel.Get()); ok && i < len(f.Screens) {
-			return screenProperties(cx, f, i, tr)
+			return propTarget{doc: d, mode: propScreen, index: i}
 		}
 		if len(f.Screens) == 1 {
-			return screenProperties(cx, f, 0, tr)
+			return propTarget{doc: d, mode: propScreen, index: 0}
 		}
-		return emptyNote(tr.NoSelection(), "properties-empty")
+		return propTarget{}
+	})
+
+	propsBody := core.Dynamic(func(cx *core.Scope) core.Node {
+		t := target.Get()
+		switch t.mode {
+		case propNode:
+			return nodeProperties(cx, e, t.doc, t.key, tr)
+		case propFlow:
+			return flowProperties(cx, e, t.doc, t.index, tr)
+		case propElement:
+			return elementProperties(cx, e, t.doc, t.key, t.elKind, tr)
+		case propScreen:
+			return screenProperties(cx, e, t.doc, t.index, tr)
+		default:
+			return emptyNote(tr.NoSelection(), "properties-empty")
+		}
 	})
 
 	var totalHeight core.Points
@@ -609,6 +650,17 @@ func layerLabel(f flowfile.File, pics assets, lang, key string, tr locales.Messa
 		if el.Text != "" {
 			return el.Text
 		}
+	case "rich":
+		if s := el.RichText(func(k, fb string) string { return pics.say(lang, k, fb) }); s != "" {
+			return s
+		}
+	case "span":
+		if k := el.Attr("key"); k != "" {
+			return pics.say(lang, k, el.Text)
+		}
+		if el.Text != "" {
+			return el.Text
+		}
 	case "use", "icon", "slot", "fill":
 		if el.Text != "" {
 			return el.Text
@@ -631,6 +683,11 @@ func layerLabel(f flowfile.File, pics assets, lang, key string, tr locales.Messa
 		if what := heldName(el.Children, pics, lang); what != "" {
 			return what
 		}
+	case "scroll", "chart", "table", "calendar", "map", "overlay",
+		"switch", "slider", "input", "select", "checkbox", "radio", "segmented", "progress", "avatar":
+		if summary := renderPrimitiveSummary(el); summary != "" {
+			return summary
+		}
 	}
 	return el.Kind
 }
@@ -640,6 +697,19 @@ func heldName(els []flowfile.Element, pics assets, lang string) string {
 	for _, el := range els {
 		switch el.Kind {
 		case "text":
+			if k := el.Attr("key"); k != "" {
+				if s := pics.say(lang, k, el.Text); s != "" {
+					return s
+				}
+			}
+			if el.Text != "" {
+				return el.Text
+			}
+		case "rich":
+			if s := el.RichText(func(k, fb string) string { return pics.say(lang, k, fb) }); s != "" {
+				return s
+			}
+		case "span":
 			if k := el.Attr("key"); k != "" {
 				if s := pics.say(lang, k, el.Text); s != "" {
 					return s
@@ -702,7 +772,7 @@ func layerIcon(f flowfile.File, key string, colors ui.Colors) (func() *core.SVG,
 			return lucide.Frame, colors.Muted
 		}
 		return lucide.Square, colors.Muted
-	case "text":
+	case "text", "rich", "span":
 		return lucide.Type, colors.Muted
 	case "icon":
 		return lucide.Shapes, colors.Muted
@@ -720,6 +790,36 @@ func layerIcon(f flowfile.File, key string, colors ui.Colors) (func() *core.SVG,
 		return lucide.SquareDashed, colors.Muted
 	case "fill":
 		return lucide.SquarePlus, colors.Muted
+	case "scroll":
+		return lucide.ScrollText, colors.Muted
+	case "chart":
+		return lucide.ChartColumn, colors.Muted
+	case "table":
+		return lucide.Table, colors.Muted
+	case "calendar":
+		return lucide.Calendar, colors.Muted
+	case "map":
+		return lucide.Map, colors.Muted
+	case "overlay":
+		return lucide.Layers, colors.Muted
+	case "switch":
+		return lucide.ToggleRight, colors.Muted
+	case "slider":
+		return lucide.SlidersHorizontal, colors.Muted
+	case "input":
+		return lucide.TextCursorInput, colors.Muted
+	case "select":
+		return lucide.ChevronDown, colors.Muted
+	case "checkbox":
+		return lucide.SquareCheck, colors.Muted
+	case "radio":
+		return lucide.CircleDot, colors.Muted
+	case "segmented":
+		return lucide.Columns2, colors.Muted
+	case "progress":
+		return lucide.Loader, colors.Muted
+	case "avatar":
+		return lucide.CircleUser, colors.Muted
 	}
 	return lucide.Square, colors.Muted
 }
@@ -737,35 +837,6 @@ func propField(cx *core.Scope, label, value string, code bool, testID string) co
 		Style:     valStyle.Merge(core.Style{MinWidth: core.Pt(0)}),
 		StyleFunc: ui.Colored(colors.Text),
 	})
-}
-
-// propIconField shows a read-only Sketch-style inspector cell with a leading
-// icon beside the value.
-func propIconField(cx *core.Scope, label, value string, icon func() *core.SVG, tint func() core.Color, testID string) core.Node {
-	colors := ui.ColorsOf(cx)
-	return propCell(cx, label, testID, core.View{
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, MinWidth: core.Pt(0)},
-		Children: []core.Node{
-			core.View{Style: core.Style{FlexShrink: core.Shrink(0)}, Children: []core.Node{ui.Icon(icon, 14, tint)}},
-			core.Text{Content: value, Style: ui.TypeCode.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
-		},
-	})
-}
-
-// propTapField shows an element's tap as what it does, in words, with the attribute as written in its tooltip; a tap that does not parse shows as written.
-func propTapField(cx *core.Scope, tr locales.Messages, tap string) core.Node {
-	colors := ui.ColorsOf(cx)
-	t, err := flowfile.ParseTap(tap)
-	if err != nil {
-		return propIconField(cx, tr.PropTap(), tap, lucide.MousePointerClick, colors.Muted, "prop-tap")
-	}
-	return propCell(cx, tr.PropTap(), "prop-tap", ui.Tooltip{Text: tap, Placement: core.PlaceBottom, Trigger: core.View{
-		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 6, MinWidth: core.Pt(0)},
-		Children: []core.Node{
-			core.View{Style: core.Style{FlexShrink: core.Shrink(0)}, Children: []core.Node{ui.Icon(lucide.MousePointerClick, 14, colors.Muted)}},
-			core.Text{Content: tapLabel(tr, t), TestID: "prop-tap-text", Style: ui.TypeBody.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)}), StyleFunc: ui.Colored(colors.Text)},
-		},
-	}})
 }
 
 // tapLabel says what the tap t does.
@@ -900,15 +971,31 @@ func propGroups(cx *core.Scope, groups ...[]core.Node) core.Node {
 }
 
 // parseSVGSource parses an SVG from an inline <svg> document, a
-// data:image/svg+xml URI (raw, URL-encoded or base64), or a project .svg asset.
+// data:image/svg+xml URI (raw, URL-encoded or base64), or a project .svg asset,
+// resolving var(--token) references against pics' default variables.
 func parseSVGSource(value string, pics assets) (*core.SVG, bool) {
+	vars := pics.variables()
+	return parseSVGSourceFor(value, pics, vars.Defaults(), false)
+}
+
+// parseSVGSourceFor parses an SVG source with var(--token) resolved in modes
+// and dark appearance.
+func parseSVGSourceFor(value string, pics assets, modes []string, dark bool) (*core.SVG, bool) {
 	s := strings.TrimSpace(value)
 	if s == "" {
 		return nil, false
 	}
+	vars := pics.variables()
+	var base *core.Theme
+	if vars != nil {
+		base = themeOf(vars, modes)
+	}
+	resolve := func(raw []byte) []byte {
+		return []byte(svgResolveVars(string(raw), vars, modes, dark, base))
+	}
 	lower := strings.ToLower(s)
 	if strings.HasPrefix(lower, "<svg") || strings.HasPrefix(lower, "<?xml") {
-		doc, err := core.ParseSVG([]byte(s))
+		doc, err := core.ParseSVG(resolve([]byte(s)))
 		return doc, err == nil
 	}
 	if strings.HasPrefix(lower, "data:image/svg+xml") {
@@ -940,13 +1027,13 @@ func parseSVGSource(value string, pics assets) (*core.SVG, bool) {
 			}
 			raw = []byte(payload)
 		}
-		doc, err := core.ParseSVG(raw)
+		doc, err := core.ParseSVG(resolve(raw))
 		return doc, err == nil
 	}
 	if p, ok := flowfile.AssetPath(s); ok && strings.EqualFold(path.Ext(p), ".svg") {
 		if pic, ok := pics[p]; ok {
 			if data := pic.bytes(); len(data) > 0 {
-				doc, err := core.ParseSVG(data)
+				doc, err := core.ParseSVG(resolve(data))
 				return doc, err == nil
 			}
 		}
@@ -965,220 +1052,8 @@ func svgCaption(src string) string {
 	return s
 }
 
-// elementProperties renders the read-only Sketch-style properties of a selected
-// design or component element.
-func elementProperties(cx *core.Scope, f flowfile.File, pics assets, key string, el flowfile.Element, tr locales.Messages) core.Node {
-	colors := ui.ColorsOf(cx)
-	identity := []core.Node{
-		propField(cx, tr.PropKind(), el.Kind, true, "prop-kind"),
-		propField(cx, tr.PropPath(), keyLabel(f, key), true, "prop-path"),
-	}
-	shortAttrs := []struct {
-		key   string
-		label string
-	}{
-		{"name", tr.PropName()},
-		{"key", tr.PropKey()},
-		{"outlet", tr.PropOutlet()},
-		{"panel", tr.PropPanel()},
-		{"glass", tr.PropGlass()},
-		{"mode", tr.PropMode()},
-	}
-	seen := map[string]bool{
-		"note": true, "src": true, "tap": true, "class": true,
-		"camera": el.Kind == "model", "scene-camera": el.Kind == "model", "spin": el.Kind == "model",
-		"lighting": el.Kind == "model", "shading": el.Kind == "model",
-		"sky": el.Kind == "model", "grid": el.Kind == "model", "floor": el.Kind == "model",
-		"isolate": el.Kind == "model", "hide": el.Kind == "model",
-		"params": el.Kind == "model", "seed": el.Kind == "model",
-		"anim": el.Kind == "model", "anim-time": el.Kind == "model",
-	}
-	for _, spec := range shortAttrs {
-		seen[spec.key] = true
-		if v := el.Attr(spec.key); v != "" {
-			identity = append(identity, propField(cx, spec.label, v, true, "prop-"+spec.key))
-		}
-	}
-
-	var content []core.Node
-	if el.Text != "" {
-		switch el.Kind {
-		case "use":
-			content = append(content, propIconField(cx, tr.PropComponent(), el.Text, lucide.Component, ui.Fixed(componentColor), "prop-text"))
-		case "icon":
-			content = append(content, propIconField(cx, tr.PropIcon(), el.Text, iconNamed(el.Text), colors.Text, "prop-text"))
-		case "slot", "fill":
-			content = append(content, propField(cx, tr.PropSlot(), el.Text, true, "prop-text"))
-		case "svg":
-			if doc, ok := parseSVGSource(el.Text, pics); ok {
-				content = append(content, propSVGPreview(cx, tr.PropText(), doc, "", "prop-text"))
-			} else {
-				content = append(content, propField(cx, tr.PropText(), el.Text, true, "prop-text"))
-			}
-		default:
-			content = append(content, propField(cx, tr.PropText(), el.Text, false, "prop-text"))
-		}
-	}
-	if src := el.Attr("src"); src != "" {
-		if doc, ok := parseSVGSource(src, pics); ok {
-			content = append(content, propSVGPreview(cx, tr.PropSrc(), doc, svgCaption(src), "prop-src"))
-		} else {
-			content = append(content, propField(cx, tr.PropSrc(), src, true, "prop-src"))
-		}
-	}
-	if el.Kind == "model" {
-		camera := el.Camera()
-		modelFields := []core.Node{
-			propField(cx, tr.PropCamera(), degrees(camera.Azimuth)+" "+degrees(camera.Elevation), true, "prop-camera"),
-			propField(cx, tr.PropSpin(), tr.DegreesPerSecond(degrees(el.Spin())), true, "prop-spin"),
-		}
-		for _, spec := range []struct {
-			key   string
-			label string
-		}{
-			{"scene-camera", tr.PropSceneCamera()},
-			{"lighting", tr.PropLighting()},
-			{"shading", tr.PropShading()},
-			{"sky", tr.PropSky()},
-			{"grid", tr.PropGrid()},
-			{"floor", tr.PropFloor()},
-			{"seed", tr.PropSeed()},
-			{"anim-time", tr.PropAnimTime()},
-		} {
-			if v := el.Attr(spec.key); v != "" {
-				modelFields = append(modelFields, propField(cx, spec.label, v, true, "prop-"+spec.key))
-			}
-		}
-		content = append(content, propGrid(modelFields)...)
-		for _, spec := range []struct {
-			key   string
-			label string
-		}{
-			{"anim", tr.PropAnim()},
-			{"isolate", tr.PropIsolate()},
-			{"hide", tr.PropHide()},
-			{"params", tr.PropParams()},
-		} {
-			if v := el.Attr(spec.key); v != "" {
-				content = append(content, propField(cx, spec.label, v, true, "prop-"+spec.key))
-			}
-		}
-	}
-	if note := el.Attr("note"); note != "" {
-		content = append(content, propField(cx, tr.Note(), note, false, "prop-note"))
-	}
-
-	var style []core.Node
-	if tap := el.Attr("tap"); tap != "" {
-		style = append(style, propTapField(cx, tr, tap))
-	}
-	if class := el.Attr("class"); class != "" {
-		style = append(style, propField(cx, tr.PropClass(), class, true, "prop-class"))
-	}
-	for _, k := range slices.Sorted(maps.Keys(el.Attrs)) {
-		if seen[k] || el.Attrs[k] == "" {
-			continue
-		}
-		v := el.Attrs[k]
-		if doc, ok := parseSVGSource(v, pics); ok {
-			style = append(style, propSVGPreview(cx, k, doc, svgCaption(v), "prop-"+k))
-		} else {
-			style = append(style, propField(cx, k, v, true, "prop-"+k))
-		}
-	}
-	return propGroups(cx, propGrid(identity), content, style)
-}
-
 // degrees writes an angle.
 func degrees(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) + "°" }
-
-// screenProperties renders the read-only Sketch-style properties of a selected
-// screen or component root.
-func screenProperties(cx *core.Scope, f flowfile.File, idx int, tr locales.Messages) core.Node {
-	s := f.Screens[idx]
-	short := []core.Node{
-		propField(cx, tr.PropKind(), string(f.Kind), true, "prop-kind"),
-	}
-	if s.ID != "" {
-		short = append(short, propField(cx, tr.PropID(), s.ID, true, "prop-id"))
-	}
-	if f.Kind == flowfile.Design {
-		short = append(short, propField(cx, tr.PropDevice(), deviceName(tr, s.Device), false, "prop-device"))
-	}
-	if w, h := f.Size(idx); w > 0 || h > 0 {
-		short = append(short, propField(cx, tr.PropSize(), fmt.Sprintf("%d × %d", w, h), true, "prop-size"))
-	}
-	if s.Name != "" {
-		short = append(short, propField(cx, tr.PropName(), s.Name, false, "prop-name"))
-	}
-	if s.Key != "" {
-		short = append(short, propField(cx, tr.PropKey(), s.Key, true, "prop-key"))
-	}
-	if s.In != "" {
-		short = append(short, propField(cx, tr.PropIn(), s.In, true, "prop-in"))
-	}
-	if s.Mode != "" {
-		short = append(short, propField(cx, tr.PropMode(), s.Mode, true, "prop-mode"))
-	}
-	var long []core.Node
-	if s.Class != "" {
-		long = append(long, propField(cx, tr.PropClass(), s.Class, true, "prop-class"))
-	}
-	if s.Backdrop != "" {
-		long = append(long, propField(cx, tr.PropBackdrop(), s.Backdrop, true, "prop-backdrop"))
-	}
-	if len(s.Variants) > 0 {
-		ids := make([]string, len(s.Variants))
-		for i, v := range s.Variants {
-			ids[i] = v.ID
-		}
-		long = append(long, propField(cx, tr.PropVariants(), strings.Join(ids, ", "), true, "prop-variants"))
-	}
-	return propGroups(cx, propGrid(short), long)
-}
-
-// flowProperties renders the read-only Sketch-style properties of a selected flow root.
-func flowProperties(cx *core.Scope, fl flowfile.Flow, tr locales.Messages) core.Node {
-	var short []core.Node
-	if fl.ID != "" {
-		short = append(short, propField(cx, tr.PropID(), fl.ID, true, "prop-id"))
-	}
-	dir := tr.DirectionDown()
-	if fl.Direction == flowfile.Right {
-		dir = tr.LeftToRight()
-	}
-	short = append(short, propField(cx, tr.PropDirection(), dir, false, "prop-direction"))
-	if fl.Name != "" {
-		short = append(short, propField(cx, tr.PropName(), fl.Name, false, "prop-name"))
-	}
-	if fl.Key != "" {
-		short = append(short, propField(cx, tr.PropKey(), fl.Key, true, "prop-key"))
-	}
-	return propGroups(cx, propGrid(short))
-}
-
-// nodeProperties renders the read-only Sketch-style properties of a selected flow node.
-func nodeProperties(cx *core.Scope, n flowfile.Node, tr locales.Messages) core.Node {
-	kind := n.Kind
-	if kind == "" {
-		kind = "task"
-	}
-	short := []core.Node{
-		propField(cx, tr.PropID(), n.ID, true, "prop-id"),
-		propField(cx, tr.PropKind(), kind, true, "prop-kind"),
-	}
-	if n.Status != "" {
-		short = append(short, propField(cx, tr.PropStatus(), statusLabel(n.Status, tr), false, "prop-status"))
-	}
-	var long []core.Node
-	if n.Label != "" {
-		long = append(long, propField(cx, tr.PropLabel(), n.Label, false, "prop-label"))
-	}
-	if n.Note != "" {
-		long = append(long, propField(cx, tr.Note(), n.Note, false, "prop-note"))
-	}
-	return propGroups(cx, propGrid(short), long)
-}
 
 // layerMarks says which indicators appear on the right of a layer row.
 type layerMarks struct {

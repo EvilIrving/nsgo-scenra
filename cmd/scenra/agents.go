@@ -60,8 +60,8 @@ func lines(s string) []string {
 	return slices.DeleteFunc(strings.Split(s, "\n"), func(s string) bool { return s == "" })
 }
 
-// startAgents runs the coding agents for the window's scope, offering each the scenra skills, the server telling what the user sees and the app itself as kiln, and keeps the models turned off in the storage. opts.Drivers, when set, stands for the agent CLIs, as in tests.
-func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatview.Model, *scenraview.Server) {
+// startAgents runs the coding agents for the window's scope, offering each the scenra skills, srv telling what the user sees when not nil, and the app itself as kiln, and keeps the models turned off in the storage. opts.Drivers, when set, stands for the agent CLIs, as in tests.
+func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore, srv *scenraview.Server) *chatview.Model {
 	st := cx.Storage()
 	offModels, _ := st.GetItem(keyDisabledModels)
 	s := prefs.get()
@@ -116,8 +116,7 @@ func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatvie
 		}
 		kiln.dir = bin
 	}()
-	srv, err := scenraview.Listen()
-	if err == nil {
+	if srv != nil {
 		opts.MCPServers = append(opts.MCPServers, srv.Agent())
 	}
 	h := host.New(opts)
@@ -125,9 +124,6 @@ func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatvie
 		// The link writes in the cache directory, which must not change after the app is gone.
 		<-kiln.done
 		h.Close()
-		if srv != nil {
-			srv.Close()
-		}
 	})
 	m := chatview.Bind(cx, pathBackend{Host: h, kiln: kiln})
 	prefs.model = m
@@ -156,7 +152,7 @@ func startAgents(cx *core.Scope, opts host.Options, prefs *prefsStore) (*chatvie
 			return true
 		})
 	})
-	return m, srv
+	return m
 }
 
 // kilnLink is the folder holding the agents' kiln, dir, once done closes; "" when there is none.

@@ -550,7 +550,7 @@ func TestTheCanvasRunsUnderTheFloatingPanels(t *testing.T) {
 		t.Fatalf("camera %v does not run under the floating composer %v to the bottom of workspace %v", camera, composer, workspace)
 	}
 	// The canvas toolbar centers horizontally across the camera.
-	firstTool, lastTool := app.Find("id:design-zoom-out").Bounds(), app.Find("id:design-export-png").Bounds()
+	firstTool, lastTool := app.Find("id:design-zoom-out").Bounds(), app.Find("id:canvas-add-image").Bounds()
 	toolbarCenter := (firstTool.Origin.X + lastTool.Origin.X + lastTool.Size.Width) / 2
 	cameraCenter := camera.Origin.X + camera.Size.Width/2
 	if d := toolbarCenter - cameraCenter; d < -1 || d > 1 {

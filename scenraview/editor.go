@@ -179,9 +179,27 @@ type Editor struct {
 	// blank stands for the document shown while none is open.
 	blank *document
 	// page is the page of the folder shown in place of the document,
-	// which stays open beneath it: its components together, or its
-	// variables; "" for none.
+	// which stays open beneath it: components, variables, motion lab,
+	// design audit, or board; "" for none.
 	page *core.Signal[string]
+	// exportOpen controls the multi-format export dialog.
+	exportOpen *core.Signal[bool]
+	// previewMode enables live interactive preview of primitives, overlays,
+	// scroll containers, hover/active states, and tap transitions.
+	previewMode  *core.Signal[bool]
+	previewState *PreviewState
+	// history tracks unified cross-file undo/redo snapshots (designs, flows,
+	// variables.yaml, .scenra-board.yaml, vector and MCP edits).
+	history    *EditHistory
+	historyRev *core.Signal[int]
+	// layoutGrid holds the active canvas column overlay ("", "4", or "12").
+	layoutGrid *core.Signal[string]
+	// styleClipboard stores Tailwind classes copied with Copy Style (⌥⌘C).
+	styleClipboard *core.Signal[string]
+	// multiSelected holds element keys added via Shift-click for align/distribute/boolean ops.
+	multiSelected *core.Signal[[]string]
+	// boardRev forces the Board view to reload after external or undo/redo edits.
+	boardRev *core.Signal[int]
 	// camera shows the flows of the file shown, and charts their
 	// diagrams' states by index.
 	camera *camera.State
@@ -260,7 +278,12 @@ func New(cx *core.Scope, opts Options) *Editor {
 		changes: core.NewSignalFunc(cx, changes(nil), sameChanges),
 		active:  core.NewSignal[*document](cx, nil),
 		camera:  &camera.State{}, toasts: toasts, reloads: core.NewSignal(cx, 0), panelsHidden: core.NewSignal(cx, false), insets: core.NewSignal(cx, core.Edges{}), covered: core.NewSignal(cx, core.Points(0)), trailed: core.NewSignal(cx, 0), sidebarWidth: core.NewSignal(cx, core.Points(sidebarWidth)), inspectorWidth: core.NewSignal(cx, core.Points(inspectorWidth)), layersHeight: core.NewSignal(cx, core.Points(layersHeight)), outlinesHidden: core.NewSignal(cx, false), wireframe: core.NewSignal(cx, false), designLocale: core.NewSignal(cx, ""), designTheme: core.NewSignal(cx, core.AppearanceSystem), rescan: make(chan struct{}, 1),
-		focus: core.NewSignal(cx, focusing{}), page: core.NewSignal(cx, ""), probe: core.NewSignal[*probe](cx, nil), scanned: core.NewSignal(cx, false)}
+		focus: core.NewSignal(cx, focusing{}), page: core.NewSignal(cx, ""), exportOpen: core.NewSignal(cx, false), probe: core.NewSignal[*probe](cx, nil), scanned: core.NewSignal(cx, false),
+		previewMode: core.NewSignal(cx, false), previewState: NewPreviewState(cx),
+		history: NewEditHistory(historyLimit), historyRev: core.NewSignal(cx, 0),
+		layoutGrid: core.NewSignal(cx, ""), styleClipboard: core.NewSignal(cx, ""),
+		multiSelected: core.NewSignalFunc(cx, []string(nil), slices.Equal[[]string]),
+		boardRev:      core.NewSignal(cx, 0)}
 	e.langs = core.NewMemoFunc(cx, func() []string { return e.assets.Get().languages() }, slices.Equal[[]string])
 	e.blank = e.newDocument(flowfile.File{}, "")
 	if opts.Server != nil {
@@ -553,6 +576,11 @@ func (e *Editor) empty() bool { return e.active.Get() == nil }
 
 // show shows d in place of the document shown, whole.
 func (e *Editor) show(d *document) {
+	e.history.Clear()
+	e.historyRev.Update(func(n int) int { return n + 1 })
+	e.previewMode.Set(false)
+	e.previewState.Reset()
+	e.multiSelected.Set(nil)
 	e.cx.Batch(func() {
 		e.setActive(d)
 		e.page.Set("")
@@ -595,13 +623,20 @@ func (e *Editor) relTo(dir, path string) string {
 func (e *Editor) setFolder(dir string) {
 	dir = e.treeFor(dir).abs(dir)
 	t := e.treeFor(dir)
+	root := t.projectDir(dir)
+	seeded := seedVariables(t, root)
 	e.mu.Lock()
 	e.scanning, e.sub, e.scanCache = dir, "", nil
 	e.mu.Unlock()
 	e.lastShown = nil
+	e.history.Clear()
+	e.historyRev.Update(func(n int) int { return n + 1 })
+	e.previewMode.Set(false)
+	e.previewState.Reset()
+	e.multiSelected.Set(nil)
 	e.cx.Batch(func() {
 		e.folder.Set(dir)
-		e.root.Set(t.projectDir(dir))
+		e.root.Set(root)
 		e.project.Set("")
 		e.tab.Set(screensTab(""))
 		e.tabs.Set(nil)
@@ -609,7 +644,7 @@ func (e *Editor) setFolder(dir string) {
 		e.nested.Set(nil)
 		e.parts.Set(nil)
 		e.designs.Set(nil)
-		e.assets.Set(nil)
+		e.assets.Set(seeded)
 		e.changes.Set(nil)
 		e.scanned.Set(false)
 	})
@@ -627,6 +662,11 @@ func (e *Editor) openFolder(dir string) bool {
 		return false
 	}
 	e.setTrail(nil)
+	e.history.Clear()
+	e.historyRev.Update(func(n int) int { return n + 1 })
+	e.previewMode.Set(false)
+	e.previewState.Reset()
+	e.multiSelected.Set(nil)
 	e.cx.Batch(func() {
 		e.setActive(nil)
 		e.page.Set("")
@@ -643,14 +683,22 @@ func (e *Editor) setProject(sub string) {
 	e.sub = sub
 	e.mu.Unlock()
 	dir := e.folder.GetUntracked()
+	t := e.treeFor(dir)
+	root := t.projectRoot(dir, sub)
+	seeded := seedVariables(t, root)
+	e.history.Clear()
+	e.historyRev.Update(func(n int) int { return n + 1 })
+	e.previewMode.Set(false)
+	e.previewState.Reset()
+	e.multiSelected.Set(nil)
 	e.cx.Batch(func() {
 		e.project.Set(sub)
-		e.root.Set(e.treeFor(dir).projectRoot(dir, sub))
+		e.root.Set(root)
 		e.files.Set(nil)
 		e.nested.Set(nil)
 		e.parts.Set(nil)
 		e.designs.Set(nil)
-		e.assets.Set(nil)
+		e.assets.Set(seeded)
 		e.changes.Set(nil)
 	})
 	e.scanNow()
@@ -739,6 +787,11 @@ func (e *Editor) openDoc(d *document) {
 	}
 	// A file of another tab, such as a shared view a tap opens, shows
 	// that tab.
+	e.history.Clear()
+	e.historyRev.Update(func(n int) int { return n + 1 })
+	e.previewMode.Set(false)
+	e.previewState.Reset()
+	e.multiSelected.Set(nil)
 	e.cx.Batch(func() {
 		e.follow(d.path)
 		e.show(d)
@@ -898,6 +951,11 @@ func (e *Editor) FocusDesign(id string) error {
 			return fmt.Errorf("%s has no design %s; it holds %s", d.name(), id, ids(f))
 		}
 	}
+	e.history.Clear()
+	e.historyRev.Update(func(n int) int { return n + 1 })
+	e.previewMode.Set(false)
+	e.previewState.Reset()
+	e.multiSelected.Set(nil)
 	e.cx.Batch(func() {
 		e.page.Set("")
 		e.focusOn(id)
@@ -1025,8 +1083,18 @@ func (d *document) show(l location) {
 // turn, undo together.
 func (d *document) change(f flowfile.File, group string) {
 	before := d.doc.GetUntracked()
+	beforeText, afterText := before.Format(), f.Format()
 	joined := group != "" && group == d.group && len(d.undos.GetUntracked()) > 0
 	d.group = group
+	if d.e != nil && d.e.history != nil {
+		if joined {
+			d.e.history.BeginCoalesce(group)
+		}
+		d.e.recordHistory(group, d.path, beforeText, afterText)
+		if joined {
+			d.e.history.EndCoalesce()
+		}
+	}
 	d.e.cx.Batch(func() {
 		if !joined {
 			undos := append(d.undos.GetUntracked(), before)
@@ -1042,8 +1110,33 @@ func (d *document) change(f flowfile.File, group string) {
 	})
 }
 
-func (d *document) undo() { d.step(d.undos, d.redos) }
-func (d *document) redo() { d.step(d.redos, d.undos) }
+func (d *document) undo() {
+	if d.e != nil && d.e.history != nil && d.e.history.CanUndo() && len(d.undos.GetUntracked()) > 0 {
+		if snap, ok := d.e.history.Undo(); ok && snap.Path != d.path {
+			if err := d.e.applyHistorySnapshot(snap.Path, snap.Before); err == nil {
+				d.e.historyRev.Update(func(n int) int { return n + 1 })
+				return
+			}
+		} else if ok {
+			d.e.historyRev.Update(func(n int) int { return n + 1 })
+		}
+	}
+	d.step(d.undos, d.redos)
+}
+
+func (d *document) redo() {
+	if d.e != nil && d.e.history != nil && d.e.history.CanRedo() && len(d.redos.GetUntracked()) > 0 {
+		if snap, ok := d.e.history.Redo(); ok && snap.Path != d.path {
+			if err := d.e.applyHistorySnapshot(snap.Path, snap.After); err == nil {
+				d.e.historyRev.Update(func(n int) int { return n + 1 })
+				return
+			}
+		} else if ok {
+			d.e.historyRev.Update(func(n int) int { return n + 1 })
+		}
+	}
+	d.step(d.redos, d.undos)
+}
 
 // step moves the document from one history stack to the other.
 func (d *document) step(from, to *core.Signal[[]flowfile.File]) {
@@ -1061,9 +1154,86 @@ func (d *document) step(from, to *core.Signal[[]flowfile.File]) {
 	})
 }
 
-// Undo and Redo step through the history of the document shown.
-func (e *Editor) Undo() { e.shown().undo() }
-func (e *Editor) Redo() { e.shown().redo() }
+func (e *Editor) recordHistory(label, path, before, after string) {
+	if e.history == nil || before == after {
+		return
+	}
+	e.history.Record(EditSnapshot{Label: label, Path: path, Before: before, After: after})
+	if e.historyRev != nil {
+		e.historyRev.Update(func(n int) int { return n + 1 })
+	}
+}
+
+func (e *Editor) applyHistorySnapshot(path, content string) error {
+	if path == "" {
+		return errors.New("empty history path")
+	}
+	d := e.shown()
+	if d.path != "" && (d.path == path || sameFile(d.path, path)) {
+		f, err := flowfile.Parse(content)
+		if err != nil {
+			return err
+		}
+		e.cx.Batch(func() {
+			d.doc.Set(f)
+			d.dirty.Set(true)
+			d.show(d.at())
+		})
+		return nil
+	}
+	if err := writeFile(path, content); err != nil {
+		return err
+	}
+	if strings.HasSuffix(path, flowfile.BoardFile) && e.boardRev != nil {
+		e.boardRev.Update(func(n int) int { return n + 1 })
+	}
+	e.scanNow()
+	return nil
+}
+
+// Undo and Redo step through the unified history (active document, board,
+// variables, and MCP edits).
+func (e *Editor) Undo() {
+	if e.locked() {
+		return
+	}
+	d := e.shown()
+	if e.page.GetUntracked() == "" && len(d.undos.GetUntracked()) > 0 {
+		d.undo()
+		return
+	}
+	if e.history != nil {
+		if snap, ok := e.history.Undo(); ok {
+			if err := e.applyHistorySnapshot(snap.Path, snap.Before); err != nil {
+				e.toasts.Show(ui.ToastContent{Type: ui.ToastError, Title: err.Error()})
+			}
+			e.historyRev.Update(func(n int) int { return n + 1 })
+			return
+		}
+	}
+	d.undo()
+}
+
+func (e *Editor) Redo() {
+	if e.locked() {
+		return
+	}
+	d := e.shown()
+	if e.page.GetUntracked() == "" && len(d.redos.GetUntracked()) > 0 {
+		d.redo()
+		return
+	}
+	if e.history != nil {
+		if snap, ok := e.history.Redo(); ok {
+			if err := e.applyHistorySnapshot(snap.Path, snap.After); err != nil {
+				e.toasts.Show(ui.ToastContent{Type: ui.ToastError, Title: err.Error()})
+			}
+			e.historyRev.Update(func(n int) int { return n + 1 })
+			return
+		}
+	}
+	d.redo()
+}
 
 // SaveChanges saves the changes of the document shown, and says none
 // are left unsaved.
@@ -1184,6 +1354,12 @@ func (e *Editor) Title() string {
 		return locales.For(e.cx).Components()
 	case pageVariables:
 		return locales.For(e.cx).Variables()
+	case pageMotion:
+		return locales.For(e.cx).MotionLab()
+	case pageAudit:
+		return locales.For(e.cx).DesignAudit()
+	case pageBoard:
+		return locales.For(e.cx).Board()
 	}
 	f := e.cur().doc.Get()
 	if name := e.assets.Get().named(i18n.Language(e.cx), f.TitleKey(), f.Title()); name != "" {
@@ -1199,10 +1375,20 @@ func (e *Editor) Edited() bool { return e.cur().dirty.Get() }
 // File is the document shown.
 func (e *Editor) File() flowfile.File { return e.cur().doc.Get() }
 
-// CanUndo and CanRedo say the document shown has a change to undo or to
-// redo, which it does not while the agent works.
-func (e *Editor) CanUndo() bool { return len(e.cur().undos.Get()) > 0 && !e.Working() }
-func (e *Editor) CanRedo() bool { return len(e.cur().redos.Get()) > 0 && !e.Working() }
+// CanUndo and CanRedo say the document shown or unified history has a change to
+// undo or to redo, which it does not while the agent works.
+func (e *Editor) CanUndo() bool {
+	if e.historyRev != nil {
+		e.historyRev.Get()
+	}
+	return (len(e.cur().undos.Get()) > 0 || (e.history != nil && e.history.CanUndo())) && !e.Working()
+}
+func (e *Editor) CanRedo() bool {
+	if e.historyRev != nil {
+		e.historyRev.Get()
+	}
+	return (len(e.cur().redos.Get()) > 0 || (e.history != nil && e.history.CanRedo())) && !e.Working()
+}
 
 // FlowOpen says the document shown holds flows, and LeftToRight that the
 // flow ToggleDirection turns first points right.
@@ -1381,7 +1567,58 @@ func (e *Editor) Showcase() bool { return e.page.Get() == pageComponents }
 const (
 	pageComponents = "components"
 	pageVariables  = "variables"
+	pageMotion     = "motion"
+	pageAudit      = "audit"
+	pageBoard      = "board"
 )
+
+// PreviewMode reports whether live interactive preview mode is active.
+func (e *Editor) PreviewMode() bool { return e.previewMode.Get() }
+
+// TogglePreview toggles live interactive preview mode.
+func (e *Editor) TogglePreview() { e.SetPreviewMode(!e.previewMode.GetUntracked()) }
+
+// SetPreviewMode switches live interactive preview mode on or off.
+func (e *Editor) SetPreviewMode(on bool) { e.previewMode.Set(on) }
+
+// ResetPreview clears ephemeral interactive control, overlay, and navigation state.
+func (e *Editor) ResetPreview() {
+	if e.previewState != nil {
+		e.previewState.Reset()
+	}
+}
+
+// ShowBoard shows the infinite multi-screen project board, and BoardShown
+// reports whether it is currently visible.
+func (e *Editor) ShowBoard() {
+	if e.folder.GetUntracked() != "" {
+		e.page.Set(pageBoard)
+	}
+}
+func (e *Editor) BoardShown() bool { return e.page.Get() == pageBoard }
+
+// LayoutGrid returns the active canvas column overlay ("", "4", or "12").
+func (e *Editor) LayoutGrid() string { return e.layoutGrid.Get() }
+
+// SetLayoutGrid sets the canvas column overlay ("", "4", or "12").
+func (e *Editor) SetLayoutGrid(mode string) {
+	switch mode {
+	case "", "4", "12":
+		e.layoutGrid.Set(mode)
+	}
+}
+
+// CycleLayoutGrid cycles the canvas column overlay between off, 4-col, and 12-col.
+func (e *Editor) CycleLayoutGrid() {
+	switch e.layoutGrid.GetUntracked() {
+	case "":
+		e.layoutGrid.Set("4")
+	case "4":
+		e.layoutGrid.Set("12")
+	default:
+		e.layoutGrid.Set("")
+	}
+}
 
 // ShowVariables shows the open folder's variables, and VariablesShown
 // says they show; choosing a file shows it again.
@@ -1391,6 +1628,31 @@ func (e *Editor) ShowVariables() {
 	}
 }
 func (e *Editor) VariablesShown() bool { return e.page.Get() == pageVariables }
+
+// ShowMotionLab shows the open folder's motion lab, and MotionLabShown
+// says it shows; choosing a file shows it again.
+func (e *Editor) ShowMotionLab() {
+	if e.folder.GetUntracked() != "" {
+		e.page.Set(pageMotion)
+	}
+}
+func (e *Editor) MotionLabShown() bool { return e.page.Get() == pageMotion }
+
+// ShowAudit shows the open folder's design audit, and AuditShown says
+// it shows; choosing a file shows it again.
+func (e *Editor) ShowAudit() {
+	if e.folder.GetUntracked() != "" {
+		e.page.Set(pageAudit)
+	}
+}
+func (e *Editor) AuditShown() bool { return e.page.Get() == pageAudit }
+
+// ShowExportDialog opens the multi-format export dialog.
+func (e *Editor) ShowExportDialog() {
+	if e.folder.GetUntracked() != "" {
+		e.exportOpen.Set(true)
+	}
+}
 
 // HasVariables says the open folder has a variables file.
 func (e *Editor) HasVariables() bool {

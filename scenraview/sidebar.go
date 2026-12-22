@@ -86,7 +86,7 @@ func (e *Editor) SidebarGroups(cx *core.Scope) []SidebarGroup {
 // active tab: atop the components, or atop the folder's own files when it has
 // no components tab.
 func (e *Editor) ShowsVariables() bool {
-	if !e.HasVariables() {
+	if e.folder.Get() == "" {
 		return false
 	}
 	key := e.tab.Get()
@@ -235,9 +235,68 @@ func sidebar(cx *core.Scope, e *Editor, floating bool) core.Node {
 		}
 		e.OpenEntry(id)
 	}
+	toolBtn := func(icon func() *core.SVG, label, testID string, selected func() bool, onPress func()) core.Node {
+		return base.Button{
+			TestID:   testID,
+			Label:    label,
+			Selected: selected,
+			OnPress:  func(core.PressEvent) { onPress() },
+			Style: core.Style{
+				FlexGrow: 1, FlexBasis: core.Pt(0), MinWidth: core.Pt(0),
+				Direction: core.Row, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter,
+				Gap: 5, Height: core.Pt(26), Padding: core.Symmetric(0, 6),
+				CornerRadius: ui.RadiusSmall,
+			},
+			StyleFunc: func() core.Style {
+				if selected() {
+					return core.Style{Background: ui.Alpha(colors.Accent(), 0.14), Color: colors.Accent()}
+				}
+				return core.Style{
+					Color: colors.Muted(),
+					Hover: &core.Style{Background: colors.Hover(), Color: colors.Text()},
+				}
+			},
+			Children: []core.Node{
+				ui.Icon(icon, 13, func() core.Color {
+					if selected() {
+						return colors.Accent()
+					}
+					return colors.Muted()
+				}),
+				core.Text{
+					Content:  label,
+					MaxLines: 1,
+					Style:    ui.TypeCaption.Merge(core.Style{FontWeight: ui.Medium}),
+					StyleFunc: func() core.Style {
+						if selected() {
+							return core.Style{Color: colors.Accent()}
+						}
+						return core.Style{Color: colors.Text()}
+					},
+				},
+			},
+		}
+	}
+	quickTools := core.View{
+		TestID: "sidebar-tools",
+		Style: core.Style{
+			Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4,
+			Padding: core.Symmetric(6, 10), FlexShrink: core.NoShrink,
+			Borders: core.Edges{Top: 1},
+		},
+		StyleFunc: func() core.Style {
+			return core.Style{BorderColors: core.EdgeColors{Top: colors.Line()}}
+		},
+		Children: []core.Node{
+			toolBtn(lucide.LayoutGrid, tr.Board(), "sidebar-board", e.BoardShown, e.ShowBoard),
+			toolBtn(lucide.Activity, tr.Motion(), "sidebar-motion", e.MotionLabShown, e.ShowMotionLab),
+			toolBtn(lucide.ShieldCheck, tr.Audit(), "sidebar-audit", e.AuditShown, e.ShowAudit),
+		},
+	}
 	files := core.View{Style: ui.FillRest, Children: []core.Node{
 		sideTabs(cx, e),
 		ui.Sidebar{TestID: "files", SectionsFunc: sections, Selected: selected, OnSelect: choose},
+		quickTools,
 	}}
 	noFolder := core.View{Style: core.Style{Padding: core.Symmetric(8, 12), Gap: 10}, Children: []core.Node{
 		core.Text{Content: tr.NoFolder(), Style: ui.TypeCaption, StyleFunc: ui.Colored(colors.Muted)},
@@ -371,6 +430,18 @@ func workspacePane(cx *core.Scope, e *Editor) core.Node {
 			core.Show{When: func() bool { return e.page.Get() == pageVariables && e.folder.Get() != "" }, Then: func(cx *core.Scope) core.Node {
 				return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)},
 					Children: []core.Node{variablesPane(cx, e)}}
+			}},
+			core.Show{When: func() bool { return e.MotionLabShown() && e.folder.Get() != "" }, Then: func(cx *core.Scope) core.Node {
+				return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)},
+					Children: []core.Node{motionLabPane(cx, e)}}
+			}},
+			core.Show{When: func() bool { return e.BoardShown() && e.folder.Get() != "" }, Then: func(cx *core.Scope) core.Node {
+				return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)},
+					Children: []core.Node{boardPane(cx, e)}}
+			}},
+			core.Show{When: func() bool { return e.AuditShown() && e.folder.Get() != "" }, Then: func(cx *core.Scope) core.Node {
+				return core.View{Style: core.Style{Position: core.Absolute, Left: core.Pt(0), Top: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0)},
+					Children: []core.Node{auditPane(cx, e)}}
 			}},
 		}}}}
 }

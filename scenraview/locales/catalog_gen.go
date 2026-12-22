@@ -55,51 +55,71 @@ func For(cx *core.Scope) Messages {
 // its method, for code that calls the messages by name, such as a
 // binding that declares them to another language.
 var Parameters = map[string][]string{
-	"Exported":         {"name"},
-	"ExportFailed":     {"error_"},
-	"DiagramLabel":     {"nodes", "edges"},
-	"OpenFailed":       {"error_"},
-	"SaveFailed":       {"error_"},
-	"FixFilePrompt":    {"path", "error_"},
-	"NoDesign":         {"name"},
-	"TapOpens":         {"design"},
-	"TapClosesDesign":  {"design"},
-	"TapShows":         {"panel"},
-	"VariablesBroken":  {"error_"},
-	"RemoveAttachment": {"name"},
-	"AttachFolder":     {"name"},
-	"AttachTooLarge":   {"limit", "name"},
-	"AttachTooMany":    {"count"},
-	"AttachFailed":     {"name"},
-	"PickFailed":       {"error_"},
-	"AgentFailed":      {"agent", "error_"},
-	"RemoveChatDetail": {"title"},
-	"AgoMinutes":       {"count"},
-	"AgoHours":         {"count"},
-	"AgoDays":          {"count"},
-	"ContextUsed":      {"percent"},
-	"DurationSeconds":  {"count"},
-	"DurationMinutes":  {"count", "seconds"},
-	"DurationHours":    {"count", "minutes"},
-	"DurationDays":     {"count"},
-	"Ran":              {"activities"},
-	"Running":          {"activities"},
-	"CountRun":         {"count"},
-	"CountRead":        {"count"},
-	"CountEdit":        {"count"},
-	"CountSearch":      {"count"},
-	"CountList":        {"count"},
-	"CountTool":        {"count"},
-	"WorkedFor":        {"duration"},
-	"TurnTokens":       {"tokens"},
-	"TurnSpeed":        {"speed"},
-	"WorkingFor":       {"duration"},
-	"StoppedAfter":     {"duration"},
-	"DegreesPerSecond": {"angle"},
-	"ZoomPercent":      {"zoom"},
-	"FileGone":         {"name"},
-	"FileGoneEdited":   {"name"},
-	"RevealFailed":     {"error_"},
+	"Exported":             {"name"},
+	"ExportFailed":         {"error_"},
+	"DiagramLabel":         {"nodes", "edges"},
+	"OpenFailed":           {"error_"},
+	"SaveFailed":           {"error_"},
+	"FixFilePrompt":        {"path", "error_"},
+	"NoDesign":             {"name"},
+	"TapOpens":             {"design"},
+	"TapClosesDesign":      {"design"},
+	"TapShows":             {"panel"},
+	"VariablesBroken":      {"error_"},
+	"RemoveAttachment":     {"name"},
+	"AttachFolder":         {"name"},
+	"AttachTooLarge":       {"limit", "name"},
+	"AttachTooMany":        {"count"},
+	"AttachFailed":         {"name"},
+	"PickFailed":           {"error_"},
+	"AgentFailed":          {"agent", "error_"},
+	"RemoveChatDetail":     {"title"},
+	"AgoMinutes":           {"count"},
+	"AgoHours":             {"count"},
+	"AgoDays":              {"count"},
+	"ContextUsed":          {"percent"},
+	"DurationSeconds":      {"count"},
+	"DurationMinutes":      {"count", "seconds"},
+	"DurationHours":        {"count", "minutes"},
+	"DurationDays":         {"count"},
+	"Ran":                  {"activities"},
+	"Running":              {"activities"},
+	"CountRun":             {"count"},
+	"CountRead":            {"count"},
+	"CountEdit":            {"count"},
+	"CountSearch":          {"count"},
+	"CountList":            {"count"},
+	"CountTool":            {"count"},
+	"WorkedFor":            {"duration"},
+	"TurnTokens":           {"tokens"},
+	"TurnSpeed":            {"speed"},
+	"WorkingFor":           {"duration"},
+	"StoppedAfter":         {"duration"},
+	"DegreesPerSecond":     {"angle"},
+	"ZoomPercent":          {"zoom"},
+	"FileGone":             {"name"},
+	"FileGoneEdited":       {"name"},
+	"RevealFailed":         {"error_"},
+	"VarDuplicateName":     {"name"},
+	"VarNotFound":          {"name"},
+	"VarDerivedDelete":     {"name", "parent"},
+	"VarMixedKinds":        {"name"},
+	"VarDupModeKey":        {"mode"},
+	"VarNeedModeAxis":      {"axis"},
+	"LocaleInvalidKey":     {"key"},
+	"LocaleInvalidLang":    {"tag"},
+	"LocaleLangExists":     {"lang_"},
+	"LocaleBroken":         {"detail"},
+	"LocaleBadName":        {"name"},
+	"LocaleModeFmt":        {"mode"},
+	"MotionBrokenTitle":    {"path", "error_"},
+	"MotionFixPrompt":      {"path", "error_"},
+	"MotionNameExistsErr":  {"name"},
+	"MotionDecayProjLabel": {"distance"},
+	"AuditCheckedFiles":    {"count"},
+	"AuditIssueSummary":    {"total", "errors", "warnings"},
+	"ExportBatchDone":      {"ok", "total", "size", "dir"},
+	"ExportBatchPartial":   {"ok", "total", "errors"},
 }
 
 // Translation is a language's messages another package supplies:
@@ -107,52 +127,72 @@ var Parameters = map[string][]string{
 // of the others; a key or a field left out leaves the message to the
 // catalog.
 type Translation struct {
-	Texts            map[string]string
-	Exported         func(name string) string
-	ExportFailed     func(error_ string) string
-	DiagramLabel     func(nodes int, edges int) string
-	OpenFailed       func(error_ string) string
-	SaveFailed       func(error_ string) string
-	FixFilePrompt    func(path string, error_ string) string
-	NoDesign         func(name string) string
-	TapOpens         func(design string) string
-	TapClosesDesign  func(design string) string
-	TapShows         func(panel string) string
-	VariablesBroken  func(error_ string) string
-	RemoveAttachment func(name string) string
-	AttachFolder     func(name string) string
-	AttachTooLarge   func(limit int, name string) string
-	AttachTooMany    func(count int) string
-	AttachFailed     func(name string) string
-	PickFailed       func(error_ string) string
-	AgentFailed      func(agent string, error_ string) string
-	RemoveChatDetail func(title string) string
-	AgoMinutes       func(count int) string
-	AgoHours         func(count int) string
-	AgoDays          func(count int) string
-	ContextUsed      func(percent int) string
-	DurationSeconds  func(count int) string
-	DurationMinutes  func(count int, seconds int) string
-	DurationHours    func(count int, minutes int) string
-	DurationDays     func(count int) string
-	Ran              func(activities string) string
-	Running          func(activities string) string
-	CountRun         func(count int) string
-	CountRead        func(count int) string
-	CountEdit        func(count int) string
-	CountSearch      func(count int) string
-	CountList        func(count int) string
-	CountTool        func(count int) string
-	WorkedFor        func(duration string) string
-	TurnTokens       func(tokens string) string
-	TurnSpeed        func(speed string) string
-	WorkingFor       func(duration string) string
-	StoppedAfter     func(duration string) string
-	DegreesPerSecond func(angle string) string
-	ZoomPercent      func(zoom string) string
-	FileGone         func(name string) string
-	FileGoneEdited   func(name string) string
-	RevealFailed     func(error_ string) string
+	Texts                map[string]string
+	Exported             func(name string) string
+	ExportFailed         func(error_ string) string
+	DiagramLabel         func(nodes int, edges int) string
+	OpenFailed           func(error_ string) string
+	SaveFailed           func(error_ string) string
+	FixFilePrompt        func(path string, error_ string) string
+	NoDesign             func(name string) string
+	TapOpens             func(design string) string
+	TapClosesDesign      func(design string) string
+	TapShows             func(panel string) string
+	VariablesBroken      func(error_ string) string
+	RemoveAttachment     func(name string) string
+	AttachFolder         func(name string) string
+	AttachTooLarge       func(limit int, name string) string
+	AttachTooMany        func(count int) string
+	AttachFailed         func(name string) string
+	PickFailed           func(error_ string) string
+	AgentFailed          func(agent string, error_ string) string
+	RemoveChatDetail     func(title string) string
+	AgoMinutes           func(count int) string
+	AgoHours             func(count int) string
+	AgoDays              func(count int) string
+	ContextUsed          func(percent int) string
+	DurationSeconds      func(count int) string
+	DurationMinutes      func(count int, seconds int) string
+	DurationHours        func(count int, minutes int) string
+	DurationDays         func(count int) string
+	Ran                  func(activities string) string
+	Running              func(activities string) string
+	CountRun             func(count int) string
+	CountRead            func(count int) string
+	CountEdit            func(count int) string
+	CountSearch          func(count int) string
+	CountList            func(count int) string
+	CountTool            func(count int) string
+	WorkedFor            func(duration string) string
+	TurnTokens           func(tokens string) string
+	TurnSpeed            func(speed string) string
+	WorkingFor           func(duration string) string
+	StoppedAfter         func(duration string) string
+	DegreesPerSecond     func(angle string) string
+	ZoomPercent          func(zoom string) string
+	FileGone             func(name string) string
+	FileGoneEdited       func(name string) string
+	RevealFailed         func(error_ string) string
+	VarDuplicateName     func(name string) string
+	VarNotFound          func(name string) string
+	VarDerivedDelete     func(name string, parent string) string
+	VarMixedKinds        func(name string) string
+	VarDupModeKey        func(mode string) string
+	VarNeedModeAxis      func(axis string) string
+	LocaleInvalidKey     func(key string) string
+	LocaleInvalidLang    func(tag string) string
+	LocaleLangExists     func(lang_ string) string
+	LocaleBroken         func(detail string) string
+	LocaleBadName        func(name string) string
+	LocaleModeFmt        func(mode string) string
+	MotionBrokenTitle    func(path string, error_ string) string
+	MotionFixPrompt      func(path string, error_ string) string
+	MotionNameExistsErr  func(name string) string
+	MotionDecayProjLabel func(distance string) string
+	AuditCheckedFiles    func(count int) string
+	AuditIssueSummary    func(total int, errors int, warnings int) string
+	ExportBatchDone      func(ok int, total int, size string, dir string) string
+	ExportBatchPartial   func(ok int, total int, errors string) string
 }
 
 var supplyMu sync.Mutex
@@ -330,6 +370,300 @@ const (
 	textShowInExplorer
 	textShowInFileManager
 	textCopyPath
+	textMotionLab
+	textMotion
+	textDesignAudit
+	textAudit
+	textExportWithOptions
+	textInspPoster
+	textInspMask
+	textInspVariant
+	textInspState
+	textInspWidth
+	textInspHeight
+	textInspPreview
+	textInspApply
+	textInspAddNote
+	textInspDuplicate
+	textInspMoveUp
+	textInspMoveDown
+	textInspWrapInBox
+	textInspUnwrapBox
+	textInspAddChild
+	textInspAddNode
+	textInspDeleteNode
+	textInspLayout
+	textInspAlign
+	textInspJustify
+	textInspSpacing
+	textInspPadding
+	textInspGap
+	textInspRadius
+	textInspOpacity
+	textInspTypography
+	textInspFontSize
+	textInspFontWeight
+	textInspLineHeight
+	textInspLetterSpacing
+	textInspColors
+	textInspBackground
+	textInspTextColor
+	textInspThemeRoles
+	textInspNone
+	textInspColumn
+	textInspRow
+	textInspNewStep
+	textInspDecrease
+	textInspIncrease
+	textInspInvalidNumber
+	textInspInvalidTap
+	textInspInvalidKey
+	textInspInvalidName
+	textInspInvalidMode
+	textInspInvalidMask
+	textInspInvalidIcon
+	textInspInvalidComponent
+	textInspInvalidSVG
+	textInspInvalidHost
+	textInspInvalidState
+	textLocalesTab
+	textCreateVariables
+	textAddVariable
+	textAddMode
+	textVarName
+	textVarNameHint
+	textVarGroup
+	textVarGroupHint
+	textVarValue
+	textVarValueHint
+	textVarSplitMode
+	textVarSingleMode
+	textVarModeKeyHint
+	textVarAddModeValue
+	textVarAxis
+	textVarAxisHint
+	textVarModes
+	textVarModesHint
+	textVarRemoveMode
+	textVarFromShades
+	textVarActions
+	textVarInherited
+	textVarCopyLocal
+	textVarLocked
+	textVarConfirmDelete
+	textVarOnlyColors
+	textVarEmptyWithFile
+	textVarNeedAxisModes
+	textVarNeedName
+	textVarNeedModeKey
+	textVarNeedModeExpr
+	textVarNeedCases
+	textLocaleSearch
+	textLocaleMissingOnly
+	textLocaleAddKey
+	textLocaleAddLanguage
+	textLocaleCreateEn
+	textLocaleKey
+	textLocaleKeyHint
+	textLocaleValue
+	textLocaleValueHint
+	textLocaleLangTag
+	textLocaleLangHint
+	textLocaleMissing
+	textLocaleInherited
+	textLocaleCopyLocal
+	textLocaleEmpty
+	textLocaleNoMatches
+	textLocaleAllTargets
+	textLocaleTargets
+	textLocaleNeedKey
+	textLocaleNeedTarget
+	textLocaleNeedLang
+	textLocaleNoCatalogs
+	textLocaleCreate
+	textLocaleEditLabel
+	textLocaleClear
+	textLocaleNoParent
+	textLocaleOverride
+	textCanvasAddBox
+	textCanvasAddText
+	textCanvasAddIcon
+	textCanvasAddImage
+	textCanvasDefaultText
+	textCanvasDefaultImageLabel
+	textCanvasInlineTextLabel
+	textCanvasCrop
+	textCanvasDone
+	textCanvasResizeRight
+	textCanvasResizeBottom
+	textCanvasResizeCorner
+	textMotionBadgePresets
+	textMotionBadgeUnsaved
+	textMotionReducedMotion
+	textMotionCreateFile
+	textMotionRevert
+	textMotionMissingBanner
+	textMotionSandboxTitle
+	textMotionDragHint
+	textMotionPulse
+	textMotionFlick
+	textMotionReset
+	textMotionMetricOvershoot
+	textMotionMetricSettling
+	textMotionMetricCritical
+	textMotionMetricRatio
+	textMotionRegimeUnderdamped
+	textMotionRegimeCritical
+	textMotionRegimeOverdamped
+	textMotionRegimeZero
+	textMotionCurveTitle
+	textMotionLegendPos
+	textMotionLegendVel
+	textMotionLegendSettle
+	textMotionCurveDecayTitle
+	textMotionCurveBandTitle
+	textMotionTunerTitle
+	textMotionCatSprings
+	textMotionCatDecays
+	textMotionCatBands
+	textMotionCatGestures
+	textMotionAddPlaceholder
+	textMotionAdd
+	textMotionPresetsLabel
+	textMotionFieldStiffness
+	textMotionFieldDamping
+	textMotionFieldMass
+	textMotionFieldDecel
+	textMotionFieldBounce
+	textMotionFieldClamp
+	textMotionFieldCoeff
+	textMotionFieldRange
+	textMotionFieldVelScale
+	textMotionFieldTouchSlop
+	textMotionFieldVelWindow
+	textMotionFieldHoldMs
+	textMotionFieldDoubleTouch
+	textMotionFieldSwipeThresh
+	textMotionFieldSwipeVel
+	textMotionFieldAxisLock
+	textMotionFieldArbitration
+	textMotionOptionNone
+	textMotionNoTokens
+	textMotionExportTitle
+	textMotionCopy
+	textMotionCopied
+	textMotionTabNSGo
+	textMotionTabSwiftUI
+	textMotionTabCompose
+	textMotionTabCSS
+	textMotionEmptyExport
+	textMotionNameEmptyErr
+	textMotionSavedStatus
+	textMotionCreatedStatus
+	textMotionNoFolderErr
+	textMotionAxisTimeZero
+	textMotionAxisTimeMid
+	textMotionAxisTimeOne
+	textMotionAxisTimeEnd
+	textMotionPuckLabel
+	textAuditScopeLabel
+	textAuditScopeCurrentFile
+	textAuditScopeWholeProject
+	textAuditBudgetLabel
+	textAuditBudgetHint
+	textAuditBudgetInvalid
+	textAuditRefresh
+	textAuditRunning
+	textAuditSeverityAll
+	textAuditSeverityError
+	textAuditSeverityWarning
+	textAuditNoFolder
+	textAuditNoFileSelected
+	textAuditNoIssues
+	textAuditNoMatchingIssues
+	textAuditRuleContrastAA
+	textAuditRuleTouchTarget
+	textAuditRuleDarkMode
+	textAuditRuleAssetBudget
+	textAuditRuleUnknownClass
+	textAuditRuleLayout
+	textAuditRuleParse
+	textExportTitle
+	textExportTargetLabel
+	textExportScopeFile
+	textExportScopeElement
+	textExportScopeFlow
+	textExportDesignLabel
+	textExportAllFlows
+	textExportFormatLabel
+	textExportScaleLabel
+	textExportThemeLabel
+	textExportThemeFollow
+	textExportLangLabel
+	textExportLangFollow
+	textExportModeLabel
+	textExportModePlaceholder
+	textExportQualityLabel
+	textExportMaxBytesLabel
+	textExportMaxBytesHint
+	textExportOutputLabel
+	textExportOutputHint
+	textExportBrowse
+	textExportClose
+	textExportAction
+	textExportAll
+	textExporting
+	textExportReveal
+	textExportNoFile
+	textExportSVGFlowNote
+	textExportInvalidMaxBytes
+	textExportBatchPickDir
+	textExportResultTitle
+	textPreviewPlay
+	textPreviewStop
+	textPreviewReset
+	textBoard
+	textBoardFitAll
+	textBoardEmpty
+	textBoardAutoLayout
+	textCanvasGrid
+	textCanvasCopyStyle
+	textCanvasPasteStyle
+	textCanvasAlignLeft
+	textCanvasAlignCenter
+	textCanvasAlignRight
+	textCanvasAlignTop
+	textCanvasAlignMiddle
+	textCanvasAlignBottom
+	textCanvasDistributeH
+	textCanvasDistributeV
+	textCanvasShapes
+	textCanvasShapeRect
+	textCanvasShapeEllipse
+	textCanvasShapeLine
+	textCanvasShapePolygon
+	textCanvasShapeStar
+	textCanvasBoolUnite
+	textCanvasBoolSubtract
+	textCanvasBoolIntersect
+	textCanvasBoolExclude
+	textAuditRuleFont
+	textPropChartType
+	textPropLegend
+	textPropSmooth
+	textPropStriped
+	textPropSortable
+	textPropSelectable
+	textPropMapTheme
+	textPropZoom
+	textPropOverlayKind
+	textPropOverlaySide
+	textPropOpen
+	textPropChecked
+	textPropOptions
+	textPropDisabled
+	textPropTrigger
+	textPropValue
 	numTexts
 )
 
@@ -505,10 +839,304 @@ var keyOfText = [numTexts]string{
 	"showInExplorer",
 	"showInFileManager",
 	"copyPath",
+	"motionLab",
+	"motion",
+	"designAudit",
+	"audit",
+	"exportWithOptions",
+	"inspPoster",
+	"inspMask",
+	"inspVariant",
+	"inspState",
+	"inspWidth",
+	"inspHeight",
+	"inspPreview",
+	"inspApply",
+	"inspAddNote",
+	"inspDuplicate",
+	"inspMoveUp",
+	"inspMoveDown",
+	"inspWrapInBox",
+	"inspUnwrapBox",
+	"inspAddChild",
+	"inspAddNode",
+	"inspDeleteNode",
+	"inspLayout",
+	"inspAlign",
+	"inspJustify",
+	"inspSpacing",
+	"inspPadding",
+	"inspGap",
+	"inspRadius",
+	"inspOpacity",
+	"inspTypography",
+	"inspFontSize",
+	"inspFontWeight",
+	"inspLineHeight",
+	"inspLetterSpacing",
+	"inspColors",
+	"inspBackground",
+	"inspTextColor",
+	"inspThemeRoles",
+	"inspNone",
+	"inspColumn",
+	"inspRow",
+	"inspNewStep",
+	"inspDecrease",
+	"inspIncrease",
+	"inspInvalidNumber",
+	"inspInvalidTap",
+	"inspInvalidKey",
+	"inspInvalidName",
+	"inspInvalidMode",
+	"inspInvalidMask",
+	"inspInvalidIcon",
+	"inspInvalidComponent",
+	"inspInvalidSVG",
+	"inspInvalidHost",
+	"inspInvalidState",
+	"localesTab",
+	"createVariables",
+	"addVariable",
+	"addMode",
+	"varName",
+	"varNameHint",
+	"varGroup",
+	"varGroupHint",
+	"varValue",
+	"varValueHint",
+	"varSplitMode",
+	"varSingleMode",
+	"varModeKeyHint",
+	"varAddModeValue",
+	"varAxis",
+	"varAxisHint",
+	"varModes",
+	"varModesHint",
+	"varRemoveMode",
+	"varFromShades",
+	"varActions",
+	"varInherited",
+	"varCopyLocal",
+	"varLocked",
+	"varConfirmDelete",
+	"varOnlyColors",
+	"varEmptyWithFile",
+	"varNeedAxisModes",
+	"varNeedName",
+	"varNeedModeKey",
+	"varNeedModeExpr",
+	"varNeedCases",
+	"localeSearch",
+	"localeMissingOnly",
+	"localeAddKey",
+	"localeAddLanguage",
+	"localeCreateEn",
+	"localeKey",
+	"localeKeyHint",
+	"localeValue",
+	"localeValueHint",
+	"localeLangTag",
+	"localeLangHint",
+	"localeMissing",
+	"localeInherited",
+	"localeCopyLocal",
+	"localeEmpty",
+	"localeNoMatches",
+	"localeAllTargets",
+	"localeTargets",
+	"localeNeedKey",
+	"localeNeedTarget",
+	"localeNeedLang",
+	"localeNoCatalogs",
+	"localeCreate",
+	"localeEditLabel",
+	"localeClear",
+	"localeNoParent",
+	"localeOverride",
+	"canvasAddBox",
+	"canvasAddText",
+	"canvasAddIcon",
+	"canvasAddImage",
+	"canvasDefaultText",
+	"canvasDefaultImageLabel",
+	"canvasInlineTextLabel",
+	"canvasCrop",
+	"canvasDone",
+	"canvasResizeRight",
+	"canvasResizeBottom",
+	"canvasResizeCorner",
+	"motionBadgePresets",
+	"motionBadgeUnsaved",
+	"motionReducedMotion",
+	"motionCreateFile",
+	"motionRevert",
+	"motionMissingBanner",
+	"motionSandboxTitle",
+	"motionDragHint",
+	"motionPulse",
+	"motionFlick",
+	"motionReset",
+	"motionMetricOvershoot",
+	"motionMetricSettling",
+	"motionMetricCritical",
+	"motionMetricRatio",
+	"motionRegimeUnderdamped",
+	"motionRegimeCritical",
+	"motionRegimeOverdamped",
+	"motionRegimeZero",
+	"motionCurveTitle",
+	"motionLegendPos",
+	"motionLegendVel",
+	"motionLegendSettle",
+	"motionCurveDecayTitle",
+	"motionCurveBandTitle",
+	"motionTunerTitle",
+	"motionCatSprings",
+	"motionCatDecays",
+	"motionCatBands",
+	"motionCatGestures",
+	"motionAddPlaceholder",
+	"motionAdd",
+	"motionPresetsLabel",
+	"motionFieldStiffness",
+	"motionFieldDamping",
+	"motionFieldMass",
+	"motionFieldDecel",
+	"motionFieldBounce",
+	"motionFieldClamp",
+	"motionFieldCoeff",
+	"motionFieldRange",
+	"motionFieldVelScale",
+	"motionFieldTouchSlop",
+	"motionFieldVelWindow",
+	"motionFieldHoldMs",
+	"motionFieldDoubleTouch",
+	"motionFieldSwipeThresh",
+	"motionFieldSwipeVel",
+	"motionFieldAxisLock",
+	"motionFieldArbitration",
+	"motionOptionNone",
+	"motionNoTokens",
+	"motionExportTitle",
+	"motionCopy",
+	"motionCopied",
+	"motionTabNSGo",
+	"motionTabSwiftUI",
+	"motionTabCompose",
+	"motionTabCSS",
+	"motionEmptyExport",
+	"motionNameEmptyErr",
+	"motionSavedStatus",
+	"motionCreatedStatus",
+	"motionNoFolderErr",
+	"motionAxisTimeZero",
+	"motionAxisTimeMid",
+	"motionAxisTimeOne",
+	"motionAxisTimeEnd",
+	"motionPuckLabel",
+	"auditScopeLabel",
+	"auditScopeCurrentFile",
+	"auditScopeWholeProject",
+	"auditBudgetLabel",
+	"auditBudgetHint",
+	"auditBudgetInvalid",
+	"auditRefresh",
+	"auditRunning",
+	"auditSeverityAll",
+	"auditSeverityError",
+	"auditSeverityWarning",
+	"auditNoFolder",
+	"auditNoFileSelected",
+	"auditNoIssues",
+	"auditNoMatchingIssues",
+	"auditRuleContrastAA",
+	"auditRuleTouchTarget",
+	"auditRuleDarkMode",
+	"auditRuleAssetBudget",
+	"auditRuleUnknownClass",
+	"auditRuleLayout",
+	"auditRuleParse",
+	"exportTitle",
+	"exportTargetLabel",
+	"exportScopeFile",
+	"exportScopeElement",
+	"exportScopeFlow",
+	"exportDesignLabel",
+	"exportAllFlows",
+	"exportFormatLabel",
+	"exportScaleLabel",
+	"exportThemeLabel",
+	"exportThemeFollow",
+	"exportLangLabel",
+	"exportLangFollow",
+	"exportModeLabel",
+	"exportModePlaceholder",
+	"exportQualityLabel",
+	"exportMaxBytesLabel",
+	"exportMaxBytesHint",
+	"exportOutputLabel",
+	"exportOutputHint",
+	"exportBrowse",
+	"exportClose",
+	"exportAction",
+	"exportAll",
+	"exporting",
+	"exportReveal",
+	"exportNoFile",
+	"exportSVGFlowNote",
+	"exportInvalidMaxBytes",
+	"exportBatchPickDir",
+	"exportResultTitle",
+	"previewPlay",
+	"previewStop",
+	"previewReset",
+	"board",
+	"boardFitAll",
+	"boardEmpty",
+	"boardAutoLayout",
+	"canvasGrid",
+	"canvasCopyStyle",
+	"canvasPasteStyle",
+	"canvasAlignLeft",
+	"canvasAlignCenter",
+	"canvasAlignRight",
+	"canvasAlignTop",
+	"canvasAlignMiddle",
+	"canvasAlignBottom",
+	"canvasDistributeH",
+	"canvasDistributeV",
+	"canvasShapes",
+	"canvasShapeRect",
+	"canvasShapeEllipse",
+	"canvasShapeLine",
+	"canvasShapePolygon",
+	"canvasShapeStar",
+	"canvasBoolUnite",
+	"canvasBoolSubtract",
+	"canvasBoolIntersect",
+	"canvasBoolExclude",
+	"auditRuleFont",
+	"propChartType",
+	"propLegend",
+	"propSmooth",
+	"propStriped",
+	"propSortable",
+	"propSelectable",
+	"propMapTheme",
+	"propZoom",
+	"propOverlayKind",
+	"propOverlaySide",
+	"propOpen",
+	"propChecked",
+	"propOptions",
+	"propDisabled",
+	"propTrigger",
+	"propValue",
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("EditedOpen Folder…SaveExport PNG…Export Selected Layer as PNG…Export Design as PNG…Open a folder to design an app in its Scenra files, a design or a flow chart each.Choose a file in the sidebar, or ask the assistant to design an app or draw a flow.FilesThe designs and flows of this folder appear here.ExpandSettings…Actual SizeZoom InZoom OutFit to WindowLeft to RightHide Side PanelsHide Component OutlinesWireframe ModeDesign LanguageDesign ThemeFollow appLightDarkSavedAssistantNew ChatConversationsDelete ConversationLet's design an app togetherDescribe an app or a process, and the assistant asks what it needs and draws its designs and flows in this folder.To doIn progressDoneBlockedSkippedThis flow has no steps yet. Ask the assistant to draw them.This design is empty. Ask the assistant to draw it.This file could not be openedAsk the Assistant to Fix ItNoteCloses this screenCloses the windowShow What Can Be Tapped and NotesFlowsViewsProjectsScreensNo flows yet.No views yet.No components yet.DesktopPhoneTabletComponentsThe components of this folder's components folder show here together.DefaultVariablesThe variables of this folder's variables.yaml show here.NameLightDarkMessageSendStopJump to latestAttach filesAttachSee the attached files.Reply…Describe an app or a process to design…Interrupt and redirect…Looking for coding agents…No coding agent found. Install a supported one, such as Claude Code, Codex or Grok Build, then look again.Look againThe coding agents are turned off. Turn one on in the agents' settings.Agent SettingsThe assistant replied.The assistant ran into a problem.Show the ConversationDesign a sign-in screen for a mobile appDraw the onboarding flow for new usersDesign a checkout with its payment stepsDelete this conversation?CancelDeletenowStarting the agent…Loading the conversation…ThinkingThinkingMinimalLowMediumHighExtra highMaxUltraStandardFastChoose a modelSearch modelsNo matching results.Looking for models…No models are enabled. Enable them in Settings › Agents.Context windowThinkRunReadEditSearchListToolThoughtWorkedLayersPropertiesNo layersNo selectionKindIDNamePathTextLabelDeviceSizeDirectionStatusClassKeySourceInOutletPanelGlassModeTapBackdropVariantsComponentIconCameraScene cameraSpinLightingShadingSkyGridFloorIsolateHideParamsSeedAnimationAnimation timeSlotTop to BottomResize sidebarResize inspectorResize layersBackRestoreAsk the AssistantReveal in FinderShow in ExplorerShow in File ManagerCopy Path",
+var textsEn = i18n.NewTexts("EditedOpen Folder…SaveExport PNG…Export Selected Layer as PNG…Export Design as PNG…Open a folder to design an app in its Scenra files, a design or a flow chart each.Choose a file in the sidebar, or ask the assistant to design an app or draw a flow.FilesThe designs and flows of this folder appear here.ExpandSettings…Actual SizeZoom InZoom OutFit to WindowLeft to RightHide Side PanelsHide Component OutlinesWireframe ModeDesign LanguageDesign ThemeFollow appLightDarkSavedAssistantNew ChatConversationsDelete ConversationLet's design an app togetherDescribe an app or a process, and the assistant asks what it needs and draws its designs and flows in this folder.To doIn progressDoneBlockedSkippedThis flow has no steps yet. Ask the assistant to draw them.This design is empty. Ask the assistant to draw it.This file could not be openedAsk the Assistant to Fix ItNoteCloses this screenCloses the windowShow What Can Be Tapped and NotesFlowsViewsProjectsScreensNo flows yet.No views yet.No components yet.DesktopPhoneTabletComponentsThe components of this folder's components folder show here together.DefaultVariablesThe variables of this folder's variables.yaml show here.NameLightDarkMessageSendStopJump to latestAttach filesAttachSee the attached files.Reply…Describe an app or a process to design…Interrupt and redirect…Looking for coding agents…No coding agent found. Install a supported one, such as Claude Code, Codex or Grok Build, then look again.Look againThe coding agents are turned off. Turn one on in the agents' settings.Agent SettingsThe assistant replied.The assistant ran into a problem.Show the ConversationDesign a sign-in screen for a mobile appDraw the onboarding flow for new usersDesign a checkout with its payment stepsDelete this conversation?CancelDeletenowStarting the agent…Loading the conversation…ThinkingThinkingMinimalLowMediumHighExtra highMaxUltraStandardFastChoose a modelSearch modelsNo matching results.Looking for models…No models are enabled. Enable them in Settings › Agents.Context windowThinkRunReadEditSearchListToolThoughtWorkedLayersPropertiesNo layersNo selectionKindIDNamePathTextLabelDeviceSizeDirectionStatusClassKeySourceInOutletPanelGlassModeTapBackdropVariantsComponentIconCameraScene cameraSpinLightingShadingSkyGridFloorIsolateHideParamsSeedAnimationAnimation timeSlotTop to BottomResize sidebarResize inspectorResize layersBackRestoreAsk the AssistantReveal in FinderShow in ExplorerShow in File ManagerCopy PathMotion LabMotionDesign AuditAuditExport with Options…PosterMaskVariantStateWidthHeightPreviewApplyAdd noteDuplicateMove upMove downWrap in boxUnwrap boxAdd childAdd nodeDelete nodeLayoutAlignJustifySpacingPaddingGapRadiusOpacityTypographySizeWeightLeadingTrackingColorsFillTextThemeNoneColumnRowNew stepDecreaseIncreaseEnter a valid numberInvalid tapInvalid keyInvalid nameInvalid modeInvalid maskUnknown iconInvalid component nameInvalid SVGInvalid hostInvalid stateLocalesCreate variables.yamlAdd VariableAdd ModeNameaccent, radius, smGroupoptional, e.g. spaceValue#2563eb, 12px, var(--brand)Light / DarkSingle valuelight, dark, tea dark, defaultAdd valueAxisbrand, densityModescoffee, tea, matchaRemove modeshadesActionsInherited from parent project. Create a local copy before editing.Create local copyWait for the assistant to finish before editing.Delete?only colors change between light and dark; give other values the same in bothNo variables defined yet. Add one above.enter an axis name and at least one modeenter a variable nameenter a mode keyenter a value expressionadd at least one mode valueSearch keys or valuesMissing onlyAdd KeyAdd LanguageCreate locales/en.yamlKeysignInTitleValueSign inLanguage tagzh-Hans, ja, frMissingInheritedCopyNo locale catalogs yet. Create locales/en.yaml to add translated copy.No keys match the current filter.AllCatalogsenter a message keyselect at least one local catalogenter a BCP 47 language tagcreate a local catalog firstCreateEdit translationClearinherited file could not be readinheritedAdd BoxAdd TextAdd IconAdd ImageTextImageEdit textCropDoneResize widthResize heightResizeDefault presetsUnsavedReduced MotionCreate motion.yamlRevertNo motion.yaml in this project yet. Loaded GestureGuide presets (snap: k=200 ratio=1, reveal: k=110 ratio=1, bounce: k=80 b=18, elastic: k=320 b=16, decay 0.998, rubberBand 0.55/200/0.2).Drag & Release SandboxDrag the puck past bounds to feel rubber-band resistancePulseFlickResetOvershootSettlingCritical bRatiounderdampedcriticaloverdampedundampedResponse Curve (0 to 1.5s, 4ms Euler)x(t)v(t)settledDecay ProjectionRubber-Band ResistanceParametersSpringsDecaysBandsGesturesNew token nameAddPresetsStiffness (k)Damping (b)Mass (m)DecelerationBounceClamp boundsCoefficientRange (pt)Velocity scaleTouch slop (pt)Velocity window (ms)Hold duration (ms)Double touch (ms)Swipe threshold (pt)Swipe velocity (pt/s)Axis lockArbitrationdefaultNo tokens in this category yet.Code ExportCopyCopiedNSGoSwiftUIComposeCSS// No motion tokens defined.Enter a token name.Saved motion.yaml.Created motion.yaml.Open a project folder before saving motion.yaml.0s0.5s1.0s1.5sDrag meScopeCurrent FileWhole ProjectAsset Budget (bytes)491520 = 480 KB, 0 disablesEnter a non-negative integer byte limit.RefreshAuditing…AllErrorWarningOpen a project folder to run design checks.Open a Scenra file first or switch scope to Whole Project.No design issues found.No issues match the current filters.Contrast AATouch TargetDark ModeAsset BudgetUnknown ClassLayoutParseExportTargetCurrent FileSelected ElementFlowItemAll FlowsFormatScaleThemeFollow EditorLanguageFollow EditorVariable Modee.g. compact darkJPEG QualityMax BytesOptional, e.g. 491520 (480 KB)Output PathOptional file or folder path (empty saves a temp file)Folder…CloseExportExport All in FileExporting…RevealOpen a Scenra file before exporting.SVG export is not available for flow charts.Max Bytes must be empty or a non-negative integer.Pick Output FolderExportedPreviewStop PreviewReset PreviewBoardFit AllNo screens in this project yet.Auto LayoutLayout GridCopy StylePaste StyleAlign LeftAlign CenterAlign RightAlign TopAlign MiddleAlign BottomDistribute HorizontallyDistribute VerticallyVector ShapesRectangleEllipseLinePolygonStarUniteSubtractIntersectExcludeFontsChart typeLegendSmoothStripedSortableSelectableMap themeZoomOverlay kindSideOpenCheckedOptionsDisabledTriggerValue",
 	[]uint16{
 		6, 14, 4, 13, 31, 23, 82, 83, 5, 49, 6, 11, 11, 7, 8, 13,
 		13, 16, 23, 14, 15, 12, 10, 5, 4, 5, 9, 8, 13, 19, 28, 114,
@@ -520,11 +1148,29 @@ var textsEn = i18n.NewTexts("EditedOpen Folder…SaveExport PNG…Export Selecte
 		4, 4, 7, 6, 6, 10, 9, 12, 4, 2, 4, 4, 4, 5, 6, 4,
 		9, 6, 5, 3, 6, 2, 6, 5, 5, 4, 3, 8, 8, 9, 4, 6,
 		12, 4, 8, 7, 3, 4, 5, 7, 4, 6, 4, 9, 14, 4, 13, 14,
-		16, 13, 4, 7, 17, 16, 16, 20, 9,
+		16, 13, 4, 7, 17, 16, 16, 20, 9, 10, 6, 12, 5, 22, 6, 4,
+		7, 5, 5, 6, 7, 5, 8, 9, 7, 9, 11, 10, 9, 8, 11, 6,
+		5, 7, 7, 7, 3, 6, 7, 10, 4, 6, 7, 8, 6, 4, 4, 5,
+		4, 6, 3, 8, 8, 8, 20, 11, 11, 12, 12, 12, 12, 22, 11, 12,
+		13, 7, 21, 12, 8, 4, 18, 5, 20, 5, 27, 12, 12, 30, 9, 4,
+		14, 5, 19, 11, 6, 7, 66, 17, 48, 7, 77, 40, 40, 21, 16, 24,
+		27, 21, 12, 7, 12, 22, 3, 11, 5, 7, 12, 15, 7, 9, 4, 70,
+		33, 3, 8, 19, 33, 27, 28, 6, 16, 5, 32, 9, 7, 8, 8, 9,
+		4, 5, 9, 4, 4, 12, 13, 6, 15, 7, 14, 18, 6, 187, 22, 56,
+		5, 5, 5, 9, 8, 10, 5, 11, 8, 10, 8, 37, 4, 4, 7, 16,
+		22, 10, 7, 6, 5, 8, 14, 3, 7, 13, 11, 8, 12, 6, 12, 11,
+		10, 14, 15, 20, 18, 17, 20, 21, 9, 11, 7, 31, 11, 4, 6, 4,
+		7, 7, 3, 28, 19, 18, 20, 48, 2, 4, 4, 4, 7, 5, 12, 13,
+		20, 27, 40, 7, 11, 3, 5, 7, 43, 58, 23, 36, 11, 12, 9, 12,
+		13, 6, 5, 6, 6, 12, 16, 4, 4, 9, 6, 5, 5, 13, 8, 13,
+		13, 17, 12, 9, 30, 11, 54, 9, 5, 6, 18, 12, 6, 36, 44, 50,
+		18, 8, 7, 12, 13, 5, 7, 31, 11, 11, 10, 11, 10, 12, 11, 9,
+		12, 12, 23, 21, 13, 9, 7, 4, 7, 4, 5, 8, 9, 7, 5, 10,
+		6, 6, 7, 8, 10, 9, 4, 12, 4, 4, 7, 7, 8, 7, 5,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("已编辑打开文件夹…保存导出 PNG…导出选中图层为 PNG…导出设计图为 PNG…打开一个文件夹，在其中的 Scenra 文件里设计应用，每个文件是一张设计图或一张流程图。在侧边栏选择一个文件，或让助手设计应用、绘制流程。文件这个文件夹中的设计和流程会出现在这里。展开设置…实际大小放大缩小适合窗口从左到右隐藏两侧面板隐藏组件虚线边框线框模式设计稿语言设计稿主题跟随应用浅色深色已保存助手新对话对话删除对话一起来设计应用描述一个应用或流程，助手会询问所需的细节，并在这个文件夹中画出它的设计和流程。待办进行中已完成受阻已跳过这个流程还没有步骤，让助手画出来吧。这张设计还是空的，让助手画出来吧。无法打开这个文件让助手修复备注关闭这个界面关闭窗口显示可点击的区域和备注流程子视图项目界面还没有流程。还没有子视图。还没有组件。桌面手机平板组件此文件夹 components 中的组件会在这里一起展示。默认变量此文件夹 variables.yaml 中的变量会在这里展示。名称浅色深色消息发送停止跳到最新添加附件添加请查看附件。回复…描述要设计的应用或流程…中断并重新引导…正在查找编程智能体…没有找到编程智能体。请安装受支持的智能体，如 Claude Code、Codex 或 Grok Build，然后重新查找。重新查找编程智能体都已关闭。请在智能体设置中至少开启一个。智能体设置助手已回复。助手遇到了问题。查看对话为移动应用设计一个登录界面画出新用户的引导流程设计一个结账页面及其支付步骤删除这个对话？取消删除刚刚正在启动智能体…正在加载对话…思考思考中…最低低中高超高最高极致标准快速选择模型搜索模型没有匹配结果。正在查找模型…没有已启用的模型。请在“设置 › 智能体”中启用。上下文窗口思考运行读取编辑搜索列出工具已思考已完成图层属性暂无图层未选中图层类型ID名称路径文本标签设备尺寸方向状态样式键来源嵌入插槽口面板玻璃模式点击背景变体组件图标视角场景视角旋转光照着色天空网格地面仅显示隐藏参数种子动画动画时间插槽从上到下调整侧边栏宽度调整检查器宽度调整图层区域高度返回恢复询问助手在访达中显示在资源管理器中显示在文件管理器中显示复制路径",
+var textsZhHans = i18n.NewTexts("已编辑打开文件夹…保存导出 PNG…导出选中图层为 PNG…导出设计图为 PNG…打开一个文件夹，在其中的 Scenra 文件里设计应用，每个文件是一张设计图或一张流程图。在侧边栏选择一个文件，或让助手设计应用、绘制流程。文件这个文件夹中的设计和流程会出现在这里。展开设置…实际大小放大缩小适合窗口从左到右隐藏两侧面板隐藏组件虚线边框线框模式设计稿语言设计稿主题跟随应用浅色深色已保存助手新对话对话删除对话一起来设计应用描述一个应用或流程，助手会询问所需的细节，并在这个文件夹中画出它的设计和流程。待办进行中已完成受阻已跳过这个流程还没有步骤，让助手画出来吧。这张设计还是空的，让助手画出来吧。无法打开这个文件让助手修复备注关闭这个界面关闭窗口显示可点击的区域和备注流程子视图项目界面还没有流程。还没有子视图。还没有组件。桌面手机平板组件此文件夹 components 中的组件会在这里一起展示。默认变量此文件夹 variables.yaml 中的变量会在这里展示。名称浅色深色消息发送停止跳到最新添加附件添加请查看附件。回复…描述要设计的应用或流程…中断并重新引导…正在查找编程智能体…没有找到编程智能体。请安装受支持的智能体，如 Claude Code、Codex 或 Grok Build，然后重新查找。重新查找编程智能体都已关闭。请在智能体设置中至少开启一个。智能体设置助手已回复。助手遇到了问题。查看对话为移动应用设计一个登录界面画出新用户的引导流程设计一个结账页面及其支付步骤删除这个对话？取消删除刚刚正在启动智能体…正在加载对话…思考思考中…最低低中高超高最高极致标准快速选择模型搜索模型没有匹配结果。正在查找模型…没有已启用的模型。请在“设置 › 智能体”中启用。上下文窗口思考运行读取编辑搜索列出工具已思考已完成图层属性暂无图层未选中图层类型ID名称路径文本标签设备尺寸方向状态样式键来源嵌入插槽口面板玻璃模式点击背景变体组件图标视角场景视角旋转光照着色天空网格地面仅显示隐藏参数种子动画动画时间插槽从上到下调整侧边栏宽度调整检查器宽度调整图层区域高度返回恢复询问助手在访达中显示在资源管理器中显示在文件管理器中显示复制路径动效实验室动效设计审查审查导出选项…封面遮罩变体状态宽度高度预览应用添加备注复制上移下移包入容器解除容器添加子元素添加节点删除节点布局对齐分布间距内边距间隔圆角不透明度排版字号字重行高字距颜色填充文字主题无纵排横排新步骤减小增大请输入有效数字点击动作格式无效键名格式无效名称格式无效模式名称无效遮罩格式无效未知图标组件名称无效SVG 内容无效宿主名称无效状态格式无效多语言创建 variables.yaml添加变量添加模式名称accent, radius, sm分组可选，例如 space值#2563eb, 12px, var(--brand)浅色 / 深色单一值light, dark, tea dark, default添加模式值维度brand, density模式列表coffee, tea, matcha移除模式色阶操作继承自父项目。创建本地副本后再编辑。创建本地副本请等待助手完成后再编辑。确认删除？只有颜色可以在浅色和深色下不同，其他类型的值两边需要一致还没有定义变量，请在上方添加。请输入维度名称和至少一个模式请输入变量名称请输入模式键请输入值表达式请至少添加一个模式值搜索键名或文案仅看缺失添加键添加语言创建 locales/en.yaml键名signInTitle文案登录语言标签zh-Hans, ja, fr缺失继承复制还没有语言文件。创建 locales/en.yaml 以添加多语言文案。没有符合筛选条件的键。全部语言文件请输入文案键名请至少选择一个本地语言文件请输入 BCP 47 语言标签请先创建本地语言文件创建编辑翻译清除无法读取继承的文件继承添加容器添加文本添加图标添加图片文本图片编辑文本裁剪完成调整宽度调整高度调整尺寸默认预设未保存减少动态创建 motion.yaml还原此项目尚无 motion.yaml，已加载 GestureGuide 默认预设（snap: k=200 ratio=1，reveal: k=110 ratio=1，bounce: k=80 b=18，elastic: k=320 b=16，decay 0.998，rubberBand 0.55/200/0.2）。拖拽与回弹画布将圆盘拖出边界，感受橡皮筋阻力脉冲轻甩重置过冲稳定时间临界阻尼 b阻尼比欠阻尼临界阻尼过阻尼无阻尼响应曲线（0 到 1.5 秒，4ms 欧拉积分）x(t)v(t)稳定衰减轨迹橡皮筋阻力曲线参数弹簧衰减橡皮筋手势新参数名称添加预设刚度 (k)阻尼 (b)质量 (m)减速度回弹限制边界系数范围 (pt)速度系数触发距离 (pt)速度窗口 (ms)长按时长 (ms)双击间隔 (ms)滑动阈值 (pt)滑动速度 (pt/s)轴向约束冲突仲裁默认此分类下还没有参数。代码导出复制已复制NSGoSwiftUIComposeCSS// 尚未定义动效参数。请输入参数名称。已保存 motion.yaml。已创建 motion.yaml。请先打开项目文件夹再保存 motion.yaml。0s0.5s1.0s1.5s拖动我范围当前文件整个项目资源预算（字节）491520 = 480 KB，0 表示不限请输入不小于 0 的整数。刷新检查中…全部错误警告打开项目文件夹以运行设计审查。请先打开 Scenra 文件，或将范围切换为整个项目。未发现设计问题。没有符合当前筛选条件的问题。对比度 AA点击热区深色模式资源预算未知样式类布局解析导出目标当前文件选中图层流程图项目全部流程格式倍率主题跟随编辑器语言跟随编辑器变量模式例如 compact darkJPEG 质量体积上限可选，例如 491520（480 KB）输出路径可选文件或文件夹路径（留空则保存到临时文件）文件夹…关闭导出导出文件内全部导出中…显示文件请先打开 Scenra 文件再导出。流程图暂不支持导出为 SVG。体积上限请留空或填写不小于 0 的整数。选择输出文件夹已导出预览停止预览重置预览画板缩放至全部当前项目还没有画板。自动排列布局网格复制样式粘贴样式左对齐水平居中右对齐顶对齐垂直居中底对齐水平分布垂直分布矢量图形矩形椭圆直线多边形星形联合减去交集差集字体图表类型图例平滑曲线斑马纹可排序可选择地图主题缩放弹层类型方向默认展开选中选项禁用触发器数值",
 	[]uint16{
 		9, 18, 6, 13, 28, 25, 119, 75, 6, 57, 6, 9, 12, 6, 6, 12,
 		12, 18, 24, 12, 15, 15, 12, 6, 6, 9, 6, 9, 6, 12, 21, 117,
@@ -536,7 +1182,25 @@ var textsZhHans = i18n.NewTexts("已编辑打开文件夹…保存导出 PNG…�
 		6, 6, 9, 9, 6, 6, 12, 15, 6, 2, 6, 6, 6, 6, 6, 6,
 		6, 6, 6, 3, 6, 6, 9, 6, 6, 6, 6, 6, 6, 6, 6, 6,
 		12, 6, 6, 6, 6, 6, 6, 9, 6, 6, 6, 6, 12, 6, 12, 21,
-		21, 24, 6, 6, 12, 18, 27, 27, 12,
+		21, 24, 6, 6, 12, 18, 27, 27, 12, 15, 6, 12, 6, 15, 6, 6,
+		6, 6, 6, 6, 6, 6, 12, 6, 6, 6, 12, 12, 15, 12, 12, 6,
+		6, 6, 6, 9, 6, 6, 12, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+		3, 6, 6, 9, 6, 6, 21, 24, 18, 18, 18, 18, 12, 18, 16, 18,
+		18, 9, 21, 12, 12, 6, 18, 6, 21, 3, 27, 15, 9, 30, 15, 6,
+		14, 12, 19, 12, 6, 6, 54, 18, 36, 15, 84, 45, 42, 21, 18, 21,
+		30, 21, 12, 9, 12, 22, 6, 11, 6, 6, 12, 15, 6, 6, 6, 74,
+		33, 6, 12, 21, 39, 29, 30, 6, 12, 6, 27, 6, 12, 12, 12, 12,
+		6, 6, 12, 6, 6, 12, 12, 12, 12, 9, 12, 18, 6, 199, 21, 45,
+		6, 6, 6, 6, 12, 14, 9, 9, 12, 9, 9, 50, 4, 4, 6, 12,
+		21, 6, 6, 6, 9, 6, 15, 6, 6, 10, 10, 10, 9, 6, 12, 6,
+		11, 12, 17, 17, 17, 17, 17, 19, 12, 12, 6, 30, 12, 6, 9, 4,
+		7, 7, 3, 30, 24, 24, 24, 51, 2, 4, 4, 4, 9, 6, 12, 12,
+		24, 32, 33, 6, 12, 6, 6, 6, 45, 65, 24, 42, 12, 12, 12, 12,
+		15, 6, 6, 6, 6, 12, 12, 9, 6, 12, 6, 6, 6, 15, 6, 15,
+		12, 19, 11, 12, 34, 12, 66, 12, 6, 6, 21, 12, 12, 38, 37, 54,
+		21, 9, 6, 12, 12, 6, 15, 30, 12, 12, 12, 12, 9, 12, 9, 9,
+		12, 9, 12, 12, 12, 6, 6, 6, 9, 6, 6, 6, 6, 6, 6, 12,
+		6, 12, 9, 9, 9, 12, 6, 12, 6, 12, 6, 6, 6, 9, 6,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -654,6 +1318,26 @@ func init() {
 		i18n.MessageSpec{Key: "fileGone", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "fileGoneEdited", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
 		i18n.MessageSpec{Key: "revealFailed", Params: []i18n.Param{{Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "varDuplicateName", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "varNotFound", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "varDerivedDelete", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}, {Name: "parent", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "varMixedKinds", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "varDupModeKey", Params: []i18n.Param{{Name: "mode", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "varNeedModeAxis", Params: []i18n.Param{{Name: "axis", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "localeInvalidKey", Params: []i18n.Param{{Name: "key", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "localeInvalidLang", Params: []i18n.Param{{Name: "tag", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "localeLangExists", Params: []i18n.Param{{Name: "lang", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "localeBroken", Params: []i18n.Param{{Name: "detail", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "localeBadName", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "localeModeFmt", Params: []i18n.Param{{Name: "mode", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "motionBrokenTitle", Params: []i18n.Param{{Name: "path", Kind: i18n.ParamString}, {Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "motionFixPrompt", Params: []i18n.Param{{Name: "path", Kind: i18n.ParamString}, {Name: "error", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "motionNameExistsErr", Params: []i18n.Param{{Name: "name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "motionDecayProjLabel", Params: []i18n.Param{{Name: "distance", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "auditCheckedFiles", Params: []i18n.Param{{Name: "count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "auditIssueSummary", Params: []i18n.Param{{Name: "total", Kind: i18n.ParamInt}, {Name: "errors", Kind: i18n.ParamInt}, {Name: "warnings", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "exportBatchDone", Params: []i18n.Param{{Name: "ok", Kind: i18n.ParamInt}, {Name: "total", Kind: i18n.ParamInt}, {Name: "size", Kind: i18n.ParamString}, {Name: "dir", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "exportBatchPartial", Params: []i18n.Param{{Name: "ok", Kind: i18n.ParamInt}, {Name: "total", Kind: i18n.ParamInt}, {Name: "errors", Kind: i18n.ParamString}}},
 	)
 }
 
@@ -821,6 +1505,66 @@ func Supply(lang string, t Translation) {
 	}
 	if t.RevealFailed != nil {
 		s.RevealFailed = t.RevealFailed
+	}
+	if t.VarDuplicateName != nil {
+		s.VarDuplicateName = t.VarDuplicateName
+	}
+	if t.VarNotFound != nil {
+		s.VarNotFound = t.VarNotFound
+	}
+	if t.VarDerivedDelete != nil {
+		s.VarDerivedDelete = t.VarDerivedDelete
+	}
+	if t.VarMixedKinds != nil {
+		s.VarMixedKinds = t.VarMixedKinds
+	}
+	if t.VarDupModeKey != nil {
+		s.VarDupModeKey = t.VarDupModeKey
+	}
+	if t.VarNeedModeAxis != nil {
+		s.VarNeedModeAxis = t.VarNeedModeAxis
+	}
+	if t.LocaleInvalidKey != nil {
+		s.LocaleInvalidKey = t.LocaleInvalidKey
+	}
+	if t.LocaleInvalidLang != nil {
+		s.LocaleInvalidLang = t.LocaleInvalidLang
+	}
+	if t.LocaleLangExists != nil {
+		s.LocaleLangExists = t.LocaleLangExists
+	}
+	if t.LocaleBroken != nil {
+		s.LocaleBroken = t.LocaleBroken
+	}
+	if t.LocaleBadName != nil {
+		s.LocaleBadName = t.LocaleBadName
+	}
+	if t.LocaleModeFmt != nil {
+		s.LocaleModeFmt = t.LocaleModeFmt
+	}
+	if t.MotionBrokenTitle != nil {
+		s.MotionBrokenTitle = t.MotionBrokenTitle
+	}
+	if t.MotionFixPrompt != nil {
+		s.MotionFixPrompt = t.MotionFixPrompt
+	}
+	if t.MotionNameExistsErr != nil {
+		s.MotionNameExistsErr = t.MotionNameExistsErr
+	}
+	if t.MotionDecayProjLabel != nil {
+		s.MotionDecayProjLabel = t.MotionDecayProjLabel
+	}
+	if t.AuditCheckedFiles != nil {
+		s.AuditCheckedFiles = t.AuditCheckedFiles
+	}
+	if t.AuditIssueSummary != nil {
+		s.AuditIssueSummary = t.AuditIssueSummary
+	}
+	if t.ExportBatchDone != nil {
+		s.ExportBatchDone = t.ExportBatchDone
+	}
+	if t.ExportBatchPartial != nil {
+		s.ExportBatchPartial = t.ExportBatchPartial
 	}
 	next[lang] = s
 	supplied.Store(&next)
@@ -4070,3 +4814,2946 @@ func (msgs Messages) RevealFailed(error_ string) string {
 		}
 	}
 }
+
+// MotionLab says "Motion Lab"
+// in the language the app shows under cx.
+func MotionLab(cx *core.Scope) string { return textFor(cx, textMotionLab) }
+
+// MotionLab is the package's MotionLab in the language of msgs.
+func (msgs Messages) MotionLab() string { return msgs.text(textMotionLab) }
+
+// Motion says "Motion"
+// in the language the app shows under cx.
+func Motion(cx *core.Scope) string { return textFor(cx, textMotion) }
+
+// Motion is the package's Motion in the language of msgs.
+func (msgs Messages) Motion() string { return msgs.text(textMotion) }
+
+// DesignAudit says "Design Audit"
+// in the language the app shows under cx.
+func DesignAudit(cx *core.Scope) string { return textFor(cx, textDesignAudit) }
+
+// DesignAudit is the package's DesignAudit in the language of msgs.
+func (msgs Messages) DesignAudit() string { return msgs.text(textDesignAudit) }
+
+// Audit says "Audit"
+// in the language the app shows under cx.
+func Audit(cx *core.Scope) string { return textFor(cx, textAudit) }
+
+// Audit is the package's Audit in the language of msgs.
+func (msgs Messages) Audit() string { return msgs.text(textAudit) }
+
+// ExportWithOptions says "Export with Options…"
+// in the language the app shows under cx.
+func ExportWithOptions(cx *core.Scope) string { return textFor(cx, textExportWithOptions) }
+
+// ExportWithOptions is the package's ExportWithOptions in the language of msgs.
+func (msgs Messages) ExportWithOptions() string { return msgs.text(textExportWithOptions) }
+
+// InspPoster says "Poster"
+// in the language the app shows under cx.
+func InspPoster(cx *core.Scope) string { return textFor(cx, textInspPoster) }
+
+// InspPoster is the package's InspPoster in the language of msgs.
+func (msgs Messages) InspPoster() string { return msgs.text(textInspPoster) }
+
+// InspMask says "Mask"
+// in the language the app shows under cx.
+func InspMask(cx *core.Scope) string { return textFor(cx, textInspMask) }
+
+// InspMask is the package's InspMask in the language of msgs.
+func (msgs Messages) InspMask() string { return msgs.text(textInspMask) }
+
+// InspVariant says "Variant"
+// in the language the app shows under cx.
+func InspVariant(cx *core.Scope) string { return textFor(cx, textInspVariant) }
+
+// InspVariant is the package's InspVariant in the language of msgs.
+func (msgs Messages) InspVariant() string { return msgs.text(textInspVariant) }
+
+// InspState says "State"
+// in the language the app shows under cx.
+func InspState(cx *core.Scope) string { return textFor(cx, textInspState) }
+
+// InspState is the package's InspState in the language of msgs.
+func (msgs Messages) InspState() string { return msgs.text(textInspState) }
+
+// InspWidth says "Width"
+// in the language the app shows under cx.
+func InspWidth(cx *core.Scope) string { return textFor(cx, textInspWidth) }
+
+// InspWidth is the package's InspWidth in the language of msgs.
+func (msgs Messages) InspWidth() string { return msgs.text(textInspWidth) }
+
+// InspHeight says "Height"
+// in the language the app shows under cx.
+func InspHeight(cx *core.Scope) string { return textFor(cx, textInspHeight) }
+
+// InspHeight is the package's InspHeight in the language of msgs.
+func (msgs Messages) InspHeight() string { return msgs.text(textInspHeight) }
+
+// InspPreview says "Preview"
+// in the language the app shows under cx.
+func InspPreview(cx *core.Scope) string { return textFor(cx, textInspPreview) }
+
+// InspPreview is the package's InspPreview in the language of msgs.
+func (msgs Messages) InspPreview() string { return msgs.text(textInspPreview) }
+
+// InspApply says "Apply"
+// in the language the app shows under cx.
+func InspApply(cx *core.Scope) string { return textFor(cx, textInspApply) }
+
+// InspApply is the package's InspApply in the language of msgs.
+func (msgs Messages) InspApply() string { return msgs.text(textInspApply) }
+
+// InspAddNote says "Add note"
+// in the language the app shows under cx.
+func InspAddNote(cx *core.Scope) string { return textFor(cx, textInspAddNote) }
+
+// InspAddNote is the package's InspAddNote in the language of msgs.
+func (msgs Messages) InspAddNote() string { return msgs.text(textInspAddNote) }
+
+// InspDuplicate says "Duplicate"
+// in the language the app shows under cx.
+func InspDuplicate(cx *core.Scope) string { return textFor(cx, textInspDuplicate) }
+
+// InspDuplicate is the package's InspDuplicate in the language of msgs.
+func (msgs Messages) InspDuplicate() string { return msgs.text(textInspDuplicate) }
+
+// InspMoveUp says "Move up"
+// in the language the app shows under cx.
+func InspMoveUp(cx *core.Scope) string { return textFor(cx, textInspMoveUp) }
+
+// InspMoveUp is the package's InspMoveUp in the language of msgs.
+func (msgs Messages) InspMoveUp() string { return msgs.text(textInspMoveUp) }
+
+// InspMoveDown says "Move down"
+// in the language the app shows under cx.
+func InspMoveDown(cx *core.Scope) string { return textFor(cx, textInspMoveDown) }
+
+// InspMoveDown is the package's InspMoveDown in the language of msgs.
+func (msgs Messages) InspMoveDown() string { return msgs.text(textInspMoveDown) }
+
+// InspWrapInBox says "Wrap in box"
+// in the language the app shows under cx.
+func InspWrapInBox(cx *core.Scope) string { return textFor(cx, textInspWrapInBox) }
+
+// InspWrapInBox is the package's InspWrapInBox in the language of msgs.
+func (msgs Messages) InspWrapInBox() string { return msgs.text(textInspWrapInBox) }
+
+// InspUnwrapBox says "Unwrap box"
+// in the language the app shows under cx.
+func InspUnwrapBox(cx *core.Scope) string { return textFor(cx, textInspUnwrapBox) }
+
+// InspUnwrapBox is the package's InspUnwrapBox in the language of msgs.
+func (msgs Messages) InspUnwrapBox() string { return msgs.text(textInspUnwrapBox) }
+
+// InspAddChild says "Add child"
+// in the language the app shows under cx.
+func InspAddChild(cx *core.Scope) string { return textFor(cx, textInspAddChild) }
+
+// InspAddChild is the package's InspAddChild in the language of msgs.
+func (msgs Messages) InspAddChild() string { return msgs.text(textInspAddChild) }
+
+// InspAddNode says "Add node"
+// in the language the app shows under cx.
+func InspAddNode(cx *core.Scope) string { return textFor(cx, textInspAddNode) }
+
+// InspAddNode is the package's InspAddNode in the language of msgs.
+func (msgs Messages) InspAddNode() string { return msgs.text(textInspAddNode) }
+
+// InspDeleteNode says "Delete node"
+// in the language the app shows under cx.
+func InspDeleteNode(cx *core.Scope) string { return textFor(cx, textInspDeleteNode) }
+
+// InspDeleteNode is the package's InspDeleteNode in the language of msgs.
+func (msgs Messages) InspDeleteNode() string { return msgs.text(textInspDeleteNode) }
+
+// InspLayout says "Layout"
+// in the language the app shows under cx.
+func InspLayout(cx *core.Scope) string { return textFor(cx, textInspLayout) }
+
+// InspLayout is the package's InspLayout in the language of msgs.
+func (msgs Messages) InspLayout() string { return msgs.text(textInspLayout) }
+
+// InspAlign says "Align"
+// in the language the app shows under cx.
+func InspAlign(cx *core.Scope) string { return textFor(cx, textInspAlign) }
+
+// InspAlign is the package's InspAlign in the language of msgs.
+func (msgs Messages) InspAlign() string { return msgs.text(textInspAlign) }
+
+// InspJustify says "Justify"
+// in the language the app shows under cx.
+func InspJustify(cx *core.Scope) string { return textFor(cx, textInspJustify) }
+
+// InspJustify is the package's InspJustify in the language of msgs.
+func (msgs Messages) InspJustify() string { return msgs.text(textInspJustify) }
+
+// InspSpacing says "Spacing"
+// in the language the app shows under cx.
+func InspSpacing(cx *core.Scope) string { return textFor(cx, textInspSpacing) }
+
+// InspSpacing is the package's InspSpacing in the language of msgs.
+func (msgs Messages) InspSpacing() string { return msgs.text(textInspSpacing) }
+
+// InspPadding says "Padding"
+// in the language the app shows under cx.
+func InspPadding(cx *core.Scope) string { return textFor(cx, textInspPadding) }
+
+// InspPadding is the package's InspPadding in the language of msgs.
+func (msgs Messages) InspPadding() string { return msgs.text(textInspPadding) }
+
+// InspGap says "Gap"
+// in the language the app shows under cx.
+func InspGap(cx *core.Scope) string { return textFor(cx, textInspGap) }
+
+// InspGap is the package's InspGap in the language of msgs.
+func (msgs Messages) InspGap() string { return msgs.text(textInspGap) }
+
+// InspRadius says "Radius"
+// in the language the app shows under cx.
+func InspRadius(cx *core.Scope) string { return textFor(cx, textInspRadius) }
+
+// InspRadius is the package's InspRadius in the language of msgs.
+func (msgs Messages) InspRadius() string { return msgs.text(textInspRadius) }
+
+// InspOpacity says "Opacity"
+// in the language the app shows under cx.
+func InspOpacity(cx *core.Scope) string { return textFor(cx, textInspOpacity) }
+
+// InspOpacity is the package's InspOpacity in the language of msgs.
+func (msgs Messages) InspOpacity() string { return msgs.text(textInspOpacity) }
+
+// InspTypography says "Typography"
+// in the language the app shows under cx.
+func InspTypography(cx *core.Scope) string { return textFor(cx, textInspTypography) }
+
+// InspTypography is the package's InspTypography in the language of msgs.
+func (msgs Messages) InspTypography() string { return msgs.text(textInspTypography) }
+
+// InspFontSize says "Size"
+// in the language the app shows under cx.
+func InspFontSize(cx *core.Scope) string { return textFor(cx, textInspFontSize) }
+
+// InspFontSize is the package's InspFontSize in the language of msgs.
+func (msgs Messages) InspFontSize() string { return msgs.text(textInspFontSize) }
+
+// InspFontWeight says "Weight"
+// in the language the app shows under cx.
+func InspFontWeight(cx *core.Scope) string { return textFor(cx, textInspFontWeight) }
+
+// InspFontWeight is the package's InspFontWeight in the language of msgs.
+func (msgs Messages) InspFontWeight() string { return msgs.text(textInspFontWeight) }
+
+// InspLineHeight says "Leading"
+// in the language the app shows under cx.
+func InspLineHeight(cx *core.Scope) string { return textFor(cx, textInspLineHeight) }
+
+// InspLineHeight is the package's InspLineHeight in the language of msgs.
+func (msgs Messages) InspLineHeight() string { return msgs.text(textInspLineHeight) }
+
+// InspLetterSpacing says "Tracking"
+// in the language the app shows under cx.
+func InspLetterSpacing(cx *core.Scope) string { return textFor(cx, textInspLetterSpacing) }
+
+// InspLetterSpacing is the package's InspLetterSpacing in the language of msgs.
+func (msgs Messages) InspLetterSpacing() string { return msgs.text(textInspLetterSpacing) }
+
+// InspColors says "Colors"
+// in the language the app shows under cx.
+func InspColors(cx *core.Scope) string { return textFor(cx, textInspColors) }
+
+// InspColors is the package's InspColors in the language of msgs.
+func (msgs Messages) InspColors() string { return msgs.text(textInspColors) }
+
+// InspBackground says "Fill"
+// in the language the app shows under cx.
+func InspBackground(cx *core.Scope) string { return textFor(cx, textInspBackground) }
+
+// InspBackground is the package's InspBackground in the language of msgs.
+func (msgs Messages) InspBackground() string { return msgs.text(textInspBackground) }
+
+// InspTextColor says "Text"
+// in the language the app shows under cx.
+func InspTextColor(cx *core.Scope) string { return textFor(cx, textInspTextColor) }
+
+// InspTextColor is the package's InspTextColor in the language of msgs.
+func (msgs Messages) InspTextColor() string { return msgs.text(textInspTextColor) }
+
+// InspThemeRoles says "Theme"
+// in the language the app shows under cx.
+func InspThemeRoles(cx *core.Scope) string { return textFor(cx, textInspThemeRoles) }
+
+// InspThemeRoles is the package's InspThemeRoles in the language of msgs.
+func (msgs Messages) InspThemeRoles() string { return msgs.text(textInspThemeRoles) }
+
+// InspNone says "None"
+// in the language the app shows under cx.
+func InspNone(cx *core.Scope) string { return textFor(cx, textInspNone) }
+
+// InspNone is the package's InspNone in the language of msgs.
+func (msgs Messages) InspNone() string { return msgs.text(textInspNone) }
+
+// InspColumn says "Column"
+// in the language the app shows under cx.
+func InspColumn(cx *core.Scope) string { return textFor(cx, textInspColumn) }
+
+// InspColumn is the package's InspColumn in the language of msgs.
+func (msgs Messages) InspColumn() string { return msgs.text(textInspColumn) }
+
+// InspRow says "Row"
+// in the language the app shows under cx.
+func InspRow(cx *core.Scope) string { return textFor(cx, textInspRow) }
+
+// InspRow is the package's InspRow in the language of msgs.
+func (msgs Messages) InspRow() string { return msgs.text(textInspRow) }
+
+// InspNewStep says "New step"
+// in the language the app shows under cx.
+func InspNewStep(cx *core.Scope) string { return textFor(cx, textInspNewStep) }
+
+// InspNewStep is the package's InspNewStep in the language of msgs.
+func (msgs Messages) InspNewStep() string { return msgs.text(textInspNewStep) }
+
+// InspDecrease says "Decrease"
+// in the language the app shows under cx.
+func InspDecrease(cx *core.Scope) string { return textFor(cx, textInspDecrease) }
+
+// InspDecrease is the package's InspDecrease in the language of msgs.
+func (msgs Messages) InspDecrease() string { return msgs.text(textInspDecrease) }
+
+// InspIncrease says "Increase"
+// in the language the app shows under cx.
+func InspIncrease(cx *core.Scope) string { return textFor(cx, textInspIncrease) }
+
+// InspIncrease is the package's InspIncrease in the language of msgs.
+func (msgs Messages) InspIncrease() string { return msgs.text(textInspIncrease) }
+
+// InspInvalidNumber says "Enter a valid number"
+// in the language the app shows under cx.
+func InspInvalidNumber(cx *core.Scope) string { return textFor(cx, textInspInvalidNumber) }
+
+// InspInvalidNumber is the package's InspInvalidNumber in the language of msgs.
+func (msgs Messages) InspInvalidNumber() string { return msgs.text(textInspInvalidNumber) }
+
+// InspInvalidTap says "Invalid tap"
+// in the language the app shows under cx.
+func InspInvalidTap(cx *core.Scope) string { return textFor(cx, textInspInvalidTap) }
+
+// InspInvalidTap is the package's InspInvalidTap in the language of msgs.
+func (msgs Messages) InspInvalidTap() string { return msgs.text(textInspInvalidTap) }
+
+// InspInvalidKey says "Invalid key"
+// in the language the app shows under cx.
+func InspInvalidKey(cx *core.Scope) string { return textFor(cx, textInspInvalidKey) }
+
+// InspInvalidKey is the package's InspInvalidKey in the language of msgs.
+func (msgs Messages) InspInvalidKey() string { return msgs.text(textInspInvalidKey) }
+
+// InspInvalidName says "Invalid name"
+// in the language the app shows under cx.
+func InspInvalidName(cx *core.Scope) string { return textFor(cx, textInspInvalidName) }
+
+// InspInvalidName is the package's InspInvalidName in the language of msgs.
+func (msgs Messages) InspInvalidName() string { return msgs.text(textInspInvalidName) }
+
+// InspInvalidMode says "Invalid mode"
+// in the language the app shows under cx.
+func InspInvalidMode(cx *core.Scope) string { return textFor(cx, textInspInvalidMode) }
+
+// InspInvalidMode is the package's InspInvalidMode in the language of msgs.
+func (msgs Messages) InspInvalidMode() string { return msgs.text(textInspInvalidMode) }
+
+// InspInvalidMask says "Invalid mask"
+// in the language the app shows under cx.
+func InspInvalidMask(cx *core.Scope) string { return textFor(cx, textInspInvalidMask) }
+
+// InspInvalidMask is the package's InspInvalidMask in the language of msgs.
+func (msgs Messages) InspInvalidMask() string { return msgs.text(textInspInvalidMask) }
+
+// InspInvalidIcon says "Unknown icon"
+// in the language the app shows under cx.
+func InspInvalidIcon(cx *core.Scope) string { return textFor(cx, textInspInvalidIcon) }
+
+// InspInvalidIcon is the package's InspInvalidIcon in the language of msgs.
+func (msgs Messages) InspInvalidIcon() string { return msgs.text(textInspInvalidIcon) }
+
+// InspInvalidComponent says "Invalid component name"
+// in the language the app shows under cx.
+func InspInvalidComponent(cx *core.Scope) string { return textFor(cx, textInspInvalidComponent) }
+
+// InspInvalidComponent is the package's InspInvalidComponent in the language of msgs.
+func (msgs Messages) InspInvalidComponent() string { return msgs.text(textInspInvalidComponent) }
+
+// InspInvalidSVG says "Invalid SVG"
+// in the language the app shows under cx.
+func InspInvalidSVG(cx *core.Scope) string { return textFor(cx, textInspInvalidSVG) }
+
+// InspInvalidSVG is the package's InspInvalidSVG in the language of msgs.
+func (msgs Messages) InspInvalidSVG() string { return msgs.text(textInspInvalidSVG) }
+
+// InspInvalidHost says "Invalid host"
+// in the language the app shows under cx.
+func InspInvalidHost(cx *core.Scope) string { return textFor(cx, textInspInvalidHost) }
+
+// InspInvalidHost is the package's InspInvalidHost in the language of msgs.
+func (msgs Messages) InspInvalidHost() string { return msgs.text(textInspInvalidHost) }
+
+// InspInvalidState says "Invalid state"
+// in the language the app shows under cx.
+func InspInvalidState(cx *core.Scope) string { return textFor(cx, textInspInvalidState) }
+
+// InspInvalidState is the package's InspInvalidState in the language of msgs.
+func (msgs Messages) InspInvalidState() string { return msgs.text(textInspInvalidState) }
+
+// LocalesTab says "Locales"
+// in the language the app shows under cx.
+func LocalesTab(cx *core.Scope) string { return textFor(cx, textLocalesTab) }
+
+// LocalesTab is the package's LocalesTab in the language of msgs.
+func (msgs Messages) LocalesTab() string { return msgs.text(textLocalesTab) }
+
+// CreateVariables says "Create variables.yaml"
+// in the language the app shows under cx.
+func CreateVariables(cx *core.Scope) string { return textFor(cx, textCreateVariables) }
+
+// CreateVariables is the package's CreateVariables in the language of msgs.
+func (msgs Messages) CreateVariables() string { return msgs.text(textCreateVariables) }
+
+// AddVariable says "Add Variable"
+// in the language the app shows under cx.
+func AddVariable(cx *core.Scope) string { return textFor(cx, textAddVariable) }
+
+// AddVariable is the package's AddVariable in the language of msgs.
+func (msgs Messages) AddVariable() string { return msgs.text(textAddVariable) }
+
+// AddMode says "Add Mode"
+// in the language the app shows under cx.
+func AddMode(cx *core.Scope) string { return textFor(cx, textAddMode) }
+
+// AddMode is the package's AddMode in the language of msgs.
+func (msgs Messages) AddMode() string { return msgs.text(textAddMode) }
+
+// VarName says "Name"
+// in the language the app shows under cx.
+func VarName(cx *core.Scope) string { return textFor(cx, textVarName) }
+
+// VarName is the package's VarName in the language of msgs.
+func (msgs Messages) VarName() string { return msgs.text(textVarName) }
+
+// VarNameHint says "accent, radius, sm"
+// in the language the app shows under cx.
+func VarNameHint(cx *core.Scope) string { return textFor(cx, textVarNameHint) }
+
+// VarNameHint is the package's VarNameHint in the language of msgs.
+func (msgs Messages) VarNameHint() string { return msgs.text(textVarNameHint) }
+
+// VarGroup says "Group"
+// in the language the app shows under cx.
+func VarGroup(cx *core.Scope) string { return textFor(cx, textVarGroup) }
+
+// VarGroup is the package's VarGroup in the language of msgs.
+func (msgs Messages) VarGroup() string { return msgs.text(textVarGroup) }
+
+// VarGroupHint says "optional, e.g. space"
+// in the language the app shows under cx.
+func VarGroupHint(cx *core.Scope) string { return textFor(cx, textVarGroupHint) }
+
+// VarGroupHint is the package's VarGroupHint in the language of msgs.
+func (msgs Messages) VarGroupHint() string { return msgs.text(textVarGroupHint) }
+
+// VarValue says "Value"
+// in the language the app shows under cx.
+func VarValue(cx *core.Scope) string { return textFor(cx, textVarValue) }
+
+// VarValue is the package's VarValue in the language of msgs.
+func (msgs Messages) VarValue() string { return msgs.text(textVarValue) }
+
+// VarValueHint says "#2563eb, 12px, var(--brand)"
+// in the language the app shows under cx.
+func VarValueHint(cx *core.Scope) string { return textFor(cx, textVarValueHint) }
+
+// VarValueHint is the package's VarValueHint in the language of msgs.
+func (msgs Messages) VarValueHint() string { return msgs.text(textVarValueHint) }
+
+// VarSplitMode says "Light / Dark"
+// in the language the app shows under cx.
+func VarSplitMode(cx *core.Scope) string { return textFor(cx, textVarSplitMode) }
+
+// VarSplitMode is the package's VarSplitMode in the language of msgs.
+func (msgs Messages) VarSplitMode() string { return msgs.text(textVarSplitMode) }
+
+// VarSingleMode says "Single value"
+// in the language the app shows under cx.
+func VarSingleMode(cx *core.Scope) string { return textFor(cx, textVarSingleMode) }
+
+// VarSingleMode is the package's VarSingleMode in the language of msgs.
+func (msgs Messages) VarSingleMode() string { return msgs.text(textVarSingleMode) }
+
+// VarModeKeyHint says "light, dark, tea dark, default"
+// in the language the app shows under cx.
+func VarModeKeyHint(cx *core.Scope) string { return textFor(cx, textVarModeKeyHint) }
+
+// VarModeKeyHint is the package's VarModeKeyHint in the language of msgs.
+func (msgs Messages) VarModeKeyHint() string { return msgs.text(textVarModeKeyHint) }
+
+// VarAddModeValue says "Add value"
+// in the language the app shows under cx.
+func VarAddModeValue(cx *core.Scope) string { return textFor(cx, textVarAddModeValue) }
+
+// VarAddModeValue is the package's VarAddModeValue in the language of msgs.
+func (msgs Messages) VarAddModeValue() string { return msgs.text(textVarAddModeValue) }
+
+// VarAxis says "Axis"
+// in the language the app shows under cx.
+func VarAxis(cx *core.Scope) string { return textFor(cx, textVarAxis) }
+
+// VarAxis is the package's VarAxis in the language of msgs.
+func (msgs Messages) VarAxis() string { return msgs.text(textVarAxis) }
+
+// VarAxisHint says "brand, density"
+// in the language the app shows under cx.
+func VarAxisHint(cx *core.Scope) string { return textFor(cx, textVarAxisHint) }
+
+// VarAxisHint is the package's VarAxisHint in the language of msgs.
+func (msgs Messages) VarAxisHint() string { return msgs.text(textVarAxisHint) }
+
+// VarModes says "Modes"
+// in the language the app shows under cx.
+func VarModes(cx *core.Scope) string { return textFor(cx, textVarModes) }
+
+// VarModes is the package's VarModes in the language of msgs.
+func (msgs Messages) VarModes() string { return msgs.text(textVarModes) }
+
+// VarModesHint says "coffee, tea, matcha"
+// in the language the app shows under cx.
+func VarModesHint(cx *core.Scope) string { return textFor(cx, textVarModesHint) }
+
+// VarModesHint is the package's VarModesHint in the language of msgs.
+func (msgs Messages) VarModesHint() string { return msgs.text(textVarModesHint) }
+
+// VarRemoveMode says "Remove mode"
+// in the language the app shows under cx.
+func VarRemoveMode(cx *core.Scope) string { return textFor(cx, textVarRemoveMode) }
+
+// VarRemoveMode is the package's VarRemoveMode in the language of msgs.
+func (msgs Messages) VarRemoveMode() string { return msgs.text(textVarRemoveMode) }
+
+// VarFromShades says "shades"
+// in the language the app shows under cx.
+func VarFromShades(cx *core.Scope) string { return textFor(cx, textVarFromShades) }
+
+// VarFromShades is the package's VarFromShades in the language of msgs.
+func (msgs Messages) VarFromShades() string { return msgs.text(textVarFromShades) }
+
+// VarActions says "Actions"
+// in the language the app shows under cx.
+func VarActions(cx *core.Scope) string { return textFor(cx, textVarActions) }
+
+// VarActions is the package's VarActions in the language of msgs.
+func (msgs Messages) VarActions() string { return msgs.text(textVarActions) }
+
+// VarInherited says "Inherited from parent project. Create a local copy before editing."
+// in the language the app shows under cx.
+func VarInherited(cx *core.Scope) string { return textFor(cx, textVarInherited) }
+
+// VarInherited is the package's VarInherited in the language of msgs.
+func (msgs Messages) VarInherited() string { return msgs.text(textVarInherited) }
+
+// VarCopyLocal says "Create local copy"
+// in the language the app shows under cx.
+func VarCopyLocal(cx *core.Scope) string { return textFor(cx, textVarCopyLocal) }
+
+// VarCopyLocal is the package's VarCopyLocal in the language of msgs.
+func (msgs Messages) VarCopyLocal() string { return msgs.text(textVarCopyLocal) }
+
+// VarLocked says "Wait for the assistant to finish before editing."
+// in the language the app shows under cx.
+func VarLocked(cx *core.Scope) string { return textFor(cx, textVarLocked) }
+
+// VarLocked is the package's VarLocked in the language of msgs.
+func (msgs Messages) VarLocked() string { return msgs.text(textVarLocked) }
+
+// VarConfirmDelete says "Delete?"
+// in the language the app shows under cx.
+func VarConfirmDelete(cx *core.Scope) string { return textFor(cx, textVarConfirmDelete) }
+
+// VarConfirmDelete is the package's VarConfirmDelete in the language of msgs.
+func (msgs Messages) VarConfirmDelete() string { return msgs.text(textVarConfirmDelete) }
+
+// VarOnlyColors says "only colors change between light and dark; give other values the same in both"
+// in the language the app shows under cx.
+func VarOnlyColors(cx *core.Scope) string { return textFor(cx, textVarOnlyColors) }
+
+// VarOnlyColors is the package's VarOnlyColors in the language of msgs.
+func (msgs Messages) VarOnlyColors() string { return msgs.text(textVarOnlyColors) }
+
+// VarEmptyWithFile says "No variables defined yet. Add one above."
+// in the language the app shows under cx.
+func VarEmptyWithFile(cx *core.Scope) string { return textFor(cx, textVarEmptyWithFile) }
+
+// VarEmptyWithFile is the package's VarEmptyWithFile in the language of msgs.
+func (msgs Messages) VarEmptyWithFile() string { return msgs.text(textVarEmptyWithFile) }
+
+// VarDuplicateName says "variable --{name} already exists"
+// in the language the app shows under cx.
+func VarDuplicateName(cx *core.Scope, name string) string { return For(cx).VarDuplicateName(name) }
+
+// VarDuplicateName is the package's VarDuplicateName in the language of msgs.
+func (msgs Messages) VarDuplicateName(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VarDuplicateName(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "varDuplicateName", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VarDuplicateName; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "varDuplicateName", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VarDuplicateName; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "variable --" + msgs.arg(name) + " already exists"
+		case "zh-Hans":
+			return "变量 --" + name + " 已存在"
+		}
+	}
+}
+
+// VarNotFound says "variable --{name} is not defined directly in variables.yaml"
+// in the language the app shows under cx.
+func VarNotFound(cx *core.Scope, name string) string { return For(cx).VarNotFound(name) }
+
+// VarNotFound is the package's VarNotFound in the language of msgs.
+func (msgs Messages) VarNotFound(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VarNotFound(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "varNotFound", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VarNotFound; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "varNotFound", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VarNotFound; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "variable --" + msgs.arg(name) + " is not defined directly in variables.yaml"
+		case "zh-Hans":
+			return "变量 --" + name + " 未在 variables.yaml 中直接定义"
+		}
+	}
+}
+
+// VarDerivedDelete says "variable --{name} is generated by shades(); edit --{parent} instead"
+// in the language the app shows under cx.
+func VarDerivedDelete(cx *core.Scope, name string, parent string) string {
+	return For(cx).VarDerivedDelete(name, parent)
+}
+
+// VarDerivedDelete is the package's VarDerivedDelete in the language of msgs.
+func (msgs Messages) VarDerivedDelete(name string, parent string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VarDerivedDelete(name, parent))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "varDerivedDelete", name, parent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VarDerivedDelete; f != nil {
+					return f(name, parent)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "varDerivedDelete", name, parent); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VarDerivedDelete; f != nil {
+					return f(name, parent)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "variable --" + msgs.arg(name) + " is generated by shades(); edit --" + msgs.arg(parent) + " instead"
+		case "zh-Hans":
+			return "变量 --" + name + " 由 shades() 生成，请改 --" + parent
+		}
+	}
+}
+
+// VarMixedKinds says "variable --{name} mixes value kinds across modes"
+// in the language the app shows under cx.
+func VarMixedKinds(cx *core.Scope, name string) string { return For(cx).VarMixedKinds(name) }
+
+// VarMixedKinds is the package's VarMixedKinds in the language of msgs.
+func (msgs Messages) VarMixedKinds(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VarMixedKinds(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "varMixedKinds", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VarMixedKinds; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "varMixedKinds", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VarMixedKinds; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "variable --" + msgs.arg(name) + " mixes value kinds across modes"
+		case "zh-Hans":
+			return "变量 --" + name + " 在不同模式下的值类型不一致"
+		}
+	}
+}
+
+// VarNeedAxisModes says "enter an axis name and at least one mode"
+// in the language the app shows under cx.
+func VarNeedAxisModes(cx *core.Scope) string { return textFor(cx, textVarNeedAxisModes) }
+
+// VarNeedAxisModes is the package's VarNeedAxisModes in the language of msgs.
+func (msgs Messages) VarNeedAxisModes() string { return msgs.text(textVarNeedAxisModes) }
+
+// VarNeedName says "enter a variable name"
+// in the language the app shows under cx.
+func VarNeedName(cx *core.Scope) string { return textFor(cx, textVarNeedName) }
+
+// VarNeedName is the package's VarNeedName in the language of msgs.
+func (msgs Messages) VarNeedName() string { return msgs.text(textVarNeedName) }
+
+// VarNeedModeKey says "enter a mode key"
+// in the language the app shows under cx.
+func VarNeedModeKey(cx *core.Scope) string { return textFor(cx, textVarNeedModeKey) }
+
+// VarNeedModeKey is the package's VarNeedModeKey in the language of msgs.
+func (msgs Messages) VarNeedModeKey() string { return msgs.text(textVarNeedModeKey) }
+
+// VarNeedModeExpr says "enter a value expression"
+// in the language the app shows under cx.
+func VarNeedModeExpr(cx *core.Scope) string { return textFor(cx, textVarNeedModeExpr) }
+
+// VarNeedModeExpr is the package's VarNeedModeExpr in the language of msgs.
+func (msgs Messages) VarNeedModeExpr() string { return msgs.text(textVarNeedModeExpr) }
+
+// VarDupModeKey says "mode “{mode}” is listed twice"
+// in the language the app shows under cx.
+func VarDupModeKey(cx *core.Scope, mode string) string { return For(cx).VarDupModeKey(mode) }
+
+// VarDupModeKey is the package's VarDupModeKey in the language of msgs.
+func (msgs Messages) VarDupModeKey(mode string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VarDupModeKey(mode))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "varDupModeKey", mode); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VarDupModeKey; f != nil {
+					return f(mode)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "varDupModeKey", mode); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VarDupModeKey; f != nil {
+					return f(mode)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "mode “" + msgs.arg(mode) + "” is listed twice"
+		case "zh-Hans":
+			return "模式“" + mode + "”重复"
+		}
+	}
+}
+
+// VarNeedCases says "add at least one mode value"
+// in the language the app shows under cx.
+func VarNeedCases(cx *core.Scope) string { return textFor(cx, textVarNeedCases) }
+
+// VarNeedCases is the package's VarNeedCases in the language of msgs.
+func (msgs Messages) VarNeedCases() string { return msgs.text(textVarNeedCases) }
+
+// VarNeedModeAxis says "axis “{axis}” is not a mode list in variables.yaml"
+// in the language the app shows under cx.
+func VarNeedModeAxis(cx *core.Scope, axis string) string { return For(cx).VarNeedModeAxis(axis) }
+
+// VarNeedModeAxis is the package's VarNeedModeAxis in the language of msgs.
+func (msgs Messages) VarNeedModeAxis(axis string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VarNeedModeAxis(axis))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "varNeedModeAxis", axis); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VarNeedModeAxis; f != nil {
+					return f(axis)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "varNeedModeAxis", axis); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VarNeedModeAxis; f != nil {
+					return f(axis)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "axis “" + msgs.arg(axis) + "” is not a mode list in variables.yaml"
+		case "zh-Hans":
+			return "“" + axis + "”不是 variables.yaml 中的模式列表"
+		}
+	}
+}
+
+// LocaleSearch says "Search keys or values"
+// in the language the app shows under cx.
+func LocaleSearch(cx *core.Scope) string { return textFor(cx, textLocaleSearch) }
+
+// LocaleSearch is the package's LocaleSearch in the language of msgs.
+func (msgs Messages) LocaleSearch() string { return msgs.text(textLocaleSearch) }
+
+// LocaleMissingOnly says "Missing only"
+// in the language the app shows under cx.
+func LocaleMissingOnly(cx *core.Scope) string { return textFor(cx, textLocaleMissingOnly) }
+
+// LocaleMissingOnly is the package's LocaleMissingOnly in the language of msgs.
+func (msgs Messages) LocaleMissingOnly() string { return msgs.text(textLocaleMissingOnly) }
+
+// LocaleAddKey says "Add Key"
+// in the language the app shows under cx.
+func LocaleAddKey(cx *core.Scope) string { return textFor(cx, textLocaleAddKey) }
+
+// LocaleAddKey is the package's LocaleAddKey in the language of msgs.
+func (msgs Messages) LocaleAddKey() string { return msgs.text(textLocaleAddKey) }
+
+// LocaleAddLanguage says "Add Language"
+// in the language the app shows under cx.
+func LocaleAddLanguage(cx *core.Scope) string { return textFor(cx, textLocaleAddLanguage) }
+
+// LocaleAddLanguage is the package's LocaleAddLanguage in the language of msgs.
+func (msgs Messages) LocaleAddLanguage() string { return msgs.text(textLocaleAddLanguage) }
+
+// LocaleCreateEn says "Create locales/en.yaml"
+// in the language the app shows under cx.
+func LocaleCreateEn(cx *core.Scope) string { return textFor(cx, textLocaleCreateEn) }
+
+// LocaleCreateEn is the package's LocaleCreateEn in the language of msgs.
+func (msgs Messages) LocaleCreateEn() string { return msgs.text(textLocaleCreateEn) }
+
+// LocaleKey says "Key"
+// in the language the app shows under cx.
+func LocaleKey(cx *core.Scope) string { return textFor(cx, textLocaleKey) }
+
+// LocaleKey is the package's LocaleKey in the language of msgs.
+func (msgs Messages) LocaleKey() string { return msgs.text(textLocaleKey) }
+
+// LocaleKeyHint says "signInTitle"
+// in the language the app shows under cx.
+func LocaleKeyHint(cx *core.Scope) string { return textFor(cx, textLocaleKeyHint) }
+
+// LocaleKeyHint is the package's LocaleKeyHint in the language of msgs.
+func (msgs Messages) LocaleKeyHint() string { return msgs.text(textLocaleKeyHint) }
+
+// LocaleValue says "Value"
+// in the language the app shows under cx.
+func LocaleValue(cx *core.Scope) string { return textFor(cx, textLocaleValue) }
+
+// LocaleValue is the package's LocaleValue in the language of msgs.
+func (msgs Messages) LocaleValue() string { return msgs.text(textLocaleValue) }
+
+// LocaleValueHint says "Sign in"
+// in the language the app shows under cx.
+func LocaleValueHint(cx *core.Scope) string { return textFor(cx, textLocaleValueHint) }
+
+// LocaleValueHint is the package's LocaleValueHint in the language of msgs.
+func (msgs Messages) LocaleValueHint() string { return msgs.text(textLocaleValueHint) }
+
+// LocaleLangTag says "Language tag"
+// in the language the app shows under cx.
+func LocaleLangTag(cx *core.Scope) string { return textFor(cx, textLocaleLangTag) }
+
+// LocaleLangTag is the package's LocaleLangTag in the language of msgs.
+func (msgs Messages) LocaleLangTag() string { return msgs.text(textLocaleLangTag) }
+
+// LocaleLangHint says "zh-Hans, ja, fr"
+// in the language the app shows under cx.
+func LocaleLangHint(cx *core.Scope) string { return textFor(cx, textLocaleLangHint) }
+
+// LocaleLangHint is the package's LocaleLangHint in the language of msgs.
+func (msgs Messages) LocaleLangHint() string { return msgs.text(textLocaleLangHint) }
+
+// LocaleMissing says "Missing"
+// in the language the app shows under cx.
+func LocaleMissing(cx *core.Scope) string { return textFor(cx, textLocaleMissing) }
+
+// LocaleMissing is the package's LocaleMissing in the language of msgs.
+func (msgs Messages) LocaleMissing() string { return msgs.text(textLocaleMissing) }
+
+// LocaleInherited says "Inherited"
+// in the language the app shows under cx.
+func LocaleInherited(cx *core.Scope) string { return textFor(cx, textLocaleInherited) }
+
+// LocaleInherited is the package's LocaleInherited in the language of msgs.
+func (msgs Messages) LocaleInherited() string { return msgs.text(textLocaleInherited) }
+
+// LocaleCopyLocal says "Copy"
+// in the language the app shows under cx.
+func LocaleCopyLocal(cx *core.Scope) string { return textFor(cx, textLocaleCopyLocal) }
+
+// LocaleCopyLocal is the package's LocaleCopyLocal in the language of msgs.
+func (msgs Messages) LocaleCopyLocal() string { return msgs.text(textLocaleCopyLocal) }
+
+// LocaleEmpty says "No locale catalogs yet. Create locales/en.yaml to add translated copy."
+// in the language the app shows under cx.
+func LocaleEmpty(cx *core.Scope) string { return textFor(cx, textLocaleEmpty) }
+
+// LocaleEmpty is the package's LocaleEmpty in the language of msgs.
+func (msgs Messages) LocaleEmpty() string { return msgs.text(textLocaleEmpty) }
+
+// LocaleNoMatches says "No keys match the current filter."
+// in the language the app shows under cx.
+func LocaleNoMatches(cx *core.Scope) string { return textFor(cx, textLocaleNoMatches) }
+
+// LocaleNoMatches is the package's LocaleNoMatches in the language of msgs.
+func (msgs Messages) LocaleNoMatches() string { return msgs.text(textLocaleNoMatches) }
+
+// LocaleAllTargets says "All"
+// in the language the app shows under cx.
+func LocaleAllTargets(cx *core.Scope) string { return textFor(cx, textLocaleAllTargets) }
+
+// LocaleAllTargets is the package's LocaleAllTargets in the language of msgs.
+func (msgs Messages) LocaleAllTargets() string { return msgs.text(textLocaleAllTargets) }
+
+// LocaleTargets says "Catalogs"
+// in the language the app shows under cx.
+func LocaleTargets(cx *core.Scope) string { return textFor(cx, textLocaleTargets) }
+
+// LocaleTargets is the package's LocaleTargets in the language of msgs.
+func (msgs Messages) LocaleTargets() string { return msgs.text(textLocaleTargets) }
+
+// LocaleNeedKey says "enter a message key"
+// in the language the app shows under cx.
+func LocaleNeedKey(cx *core.Scope) string { return textFor(cx, textLocaleNeedKey) }
+
+// LocaleNeedKey is the package's LocaleNeedKey in the language of msgs.
+func (msgs Messages) LocaleNeedKey() string { return msgs.text(textLocaleNeedKey) }
+
+// LocaleInvalidKey says "key “{key}” must start with a letter and use only letters, digits, and _"
+// in the language the app shows under cx.
+func LocaleInvalidKey(cx *core.Scope, key string) string { return For(cx).LocaleInvalidKey(key) }
+
+// LocaleInvalidKey is the package's LocaleInvalidKey in the language of msgs.
+func (msgs Messages) LocaleInvalidKey(key string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LocaleInvalidKey(key))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "localeInvalidKey", key); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LocaleInvalidKey; f != nil {
+					return f(key)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "localeInvalidKey", key); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LocaleInvalidKey; f != nil {
+					return f(key)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "key “" + msgs.arg(key) + "” must start with a letter and use only letters, digits, and _"
+		case "zh-Hans":
+			return "键名“" + key + "”开头应为字母，且只含字母、数字和下划线"
+		}
+	}
+}
+
+// LocaleNeedTarget says "select at least one local catalog"
+// in the language the app shows under cx.
+func LocaleNeedTarget(cx *core.Scope) string { return textFor(cx, textLocaleNeedTarget) }
+
+// LocaleNeedTarget is the package's LocaleNeedTarget in the language of msgs.
+func (msgs Messages) LocaleNeedTarget() string { return msgs.text(textLocaleNeedTarget) }
+
+// LocaleNeedLang says "enter a BCP 47 language tag"
+// in the language the app shows under cx.
+func LocaleNeedLang(cx *core.Scope) string { return textFor(cx, textLocaleNeedLang) }
+
+// LocaleNeedLang is the package's LocaleNeedLang in the language of msgs.
+func (msgs Messages) LocaleNeedLang() string { return msgs.text(textLocaleNeedLang) }
+
+// LocaleInvalidLang says "“{tag}” is not a valid BCP 47 language tag"
+// in the language the app shows under cx.
+func LocaleInvalidLang(cx *core.Scope, tag string) string { return For(cx).LocaleInvalidLang(tag) }
+
+// LocaleInvalidLang is the package's LocaleInvalidLang in the language of msgs.
+func (msgs Messages) LocaleInvalidLang(tag string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LocaleInvalidLang(tag))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "localeInvalidLang", tag); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LocaleInvalidLang; f != nil {
+					return f(tag)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "localeInvalidLang", tag); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LocaleInvalidLang; f != nil {
+					return f(tag)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "“" + msgs.arg(tag) + "” is not a valid BCP 47 language tag"
+		case "zh-Hans":
+			return "“" + tag + "”不是有效的 BCP 47 语言标签"
+		}
+	}
+}
+
+// LocaleLangExists says "locales/{lang}.yaml already exists"
+// in the language the app shows under cx.
+func LocaleLangExists(cx *core.Scope, lang_ string) string { return For(cx).LocaleLangExists(lang_) }
+
+// LocaleLangExists is the package's LocaleLangExists in the language of msgs.
+func (msgs Messages) LocaleLangExists(lang_ string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LocaleLangExists(lang_))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "localeLangExists", lang_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LocaleLangExists; f != nil {
+					return f(lang_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "localeLangExists", lang_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LocaleLangExists; f != nil {
+					return f(lang_)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "locales/" + msgs.arg(lang_) + ".yaml already exists"
+		case "zh-Hans":
+			return "locales/" + lang_ + ".yaml 已存在"
+		}
+	}
+}
+
+// LocaleNoCatalogs says "create a local catalog first"
+// in the language the app shows under cx.
+func LocaleNoCatalogs(cx *core.Scope) string { return textFor(cx, textLocaleNoCatalogs) }
+
+// LocaleNoCatalogs is the package's LocaleNoCatalogs in the language of msgs.
+func (msgs Messages) LocaleNoCatalogs() string { return msgs.text(textLocaleNoCatalogs) }
+
+// LocaleCreate says "Create"
+// in the language the app shows under cx.
+func LocaleCreate(cx *core.Scope) string { return textFor(cx, textLocaleCreate) }
+
+// LocaleCreate is the package's LocaleCreate in the language of msgs.
+func (msgs Messages) LocaleCreate() string { return msgs.text(textLocaleCreate) }
+
+// LocaleEditLabel says "Edit translation"
+// in the language the app shows under cx.
+func LocaleEditLabel(cx *core.Scope) string { return textFor(cx, textLocaleEditLabel) }
+
+// LocaleEditLabel is the package's LocaleEditLabel in the language of msgs.
+func (msgs Messages) LocaleEditLabel() string { return msgs.text(textLocaleEditLabel) }
+
+// LocaleClear says "Clear"
+// in the language the app shows under cx.
+func LocaleClear(cx *core.Scope) string { return textFor(cx, textLocaleClear) }
+
+// LocaleClear is the package's LocaleClear in the language of msgs.
+func (msgs Messages) LocaleClear() string { return msgs.text(textLocaleClear) }
+
+// LocaleBroken says "Broken catalog: {detail}"
+// in the language the app shows under cx.
+func LocaleBroken(cx *core.Scope, detail string) string { return For(cx).LocaleBroken(detail) }
+
+// LocaleBroken is the package's LocaleBroken in the language of msgs.
+func (msgs Messages) LocaleBroken(detail string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LocaleBroken(detail))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "localeBroken", detail); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LocaleBroken; f != nil {
+					return f(detail)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "localeBroken", detail); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LocaleBroken; f != nil {
+					return f(detail)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Broken catalog: " + msgs.arg(detail)
+		case "zh-Hans":
+			return "语言文件无法读取：" + detail
+		}
+	}
+}
+
+// LocaleBadName says "Non-canonical catalog: {name}"
+// in the language the app shows under cx.
+func LocaleBadName(cx *core.Scope, name string) string { return For(cx).LocaleBadName(name) }
+
+// LocaleBadName is the package's LocaleBadName in the language of msgs.
+func (msgs Messages) LocaleBadName(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LocaleBadName(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "localeBadName", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LocaleBadName; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "localeBadName", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LocaleBadName; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Non-canonical catalog: " + msgs.arg(name)
+		case "zh-Hans":
+			return "语言文件名不规范：" + name
+		}
+	}
+}
+
+// LocaleNoParent says "inherited file could not be read"
+// in the language the app shows under cx.
+func LocaleNoParent(cx *core.Scope) string { return textFor(cx, textLocaleNoParent) }
+
+// LocaleNoParent is the package's LocaleNoParent in the language of msgs.
+func (msgs Messages) LocaleNoParent() string { return msgs.text(textLocaleNoParent) }
+
+// LocaleOverride says "inherited"
+// in the language the app shows under cx.
+func LocaleOverride(cx *core.Scope) string { return textFor(cx, textLocaleOverride) }
+
+// LocaleOverride is the package's LocaleOverride in the language of msgs.
+func (msgs Messages) LocaleOverride() string { return msgs.text(textLocaleOverride) }
+
+// LocaleModeFmt says "Mode: {mode}"
+// in the language the app shows under cx.
+func LocaleModeFmt(cx *core.Scope, mode string) string { return For(cx).LocaleModeFmt(mode) }
+
+// LocaleModeFmt is the package's LocaleModeFmt in the language of msgs.
+func (msgs Messages) LocaleModeFmt(mode string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LocaleModeFmt(mode))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "localeModeFmt", mode); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LocaleModeFmt; f != nil {
+					return f(mode)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "localeModeFmt", mode); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LocaleModeFmt; f != nil {
+					return f(mode)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Mode: " + msgs.arg(mode)
+		case "zh-Hans":
+			return "模式：" + mode
+		}
+	}
+}
+
+// CanvasAddBox says "Add Box"
+// in the language the app shows under cx.
+func CanvasAddBox(cx *core.Scope) string { return textFor(cx, textCanvasAddBox) }
+
+// CanvasAddBox is the package's CanvasAddBox in the language of msgs.
+func (msgs Messages) CanvasAddBox() string { return msgs.text(textCanvasAddBox) }
+
+// CanvasAddText says "Add Text"
+// in the language the app shows under cx.
+func CanvasAddText(cx *core.Scope) string { return textFor(cx, textCanvasAddText) }
+
+// CanvasAddText is the package's CanvasAddText in the language of msgs.
+func (msgs Messages) CanvasAddText() string { return msgs.text(textCanvasAddText) }
+
+// CanvasAddIcon says "Add Icon"
+// in the language the app shows under cx.
+func CanvasAddIcon(cx *core.Scope) string { return textFor(cx, textCanvasAddIcon) }
+
+// CanvasAddIcon is the package's CanvasAddIcon in the language of msgs.
+func (msgs Messages) CanvasAddIcon() string { return msgs.text(textCanvasAddIcon) }
+
+// CanvasAddImage says "Add Image"
+// in the language the app shows under cx.
+func CanvasAddImage(cx *core.Scope) string { return textFor(cx, textCanvasAddImage) }
+
+// CanvasAddImage is the package's CanvasAddImage in the language of msgs.
+func (msgs Messages) CanvasAddImage() string { return msgs.text(textCanvasAddImage) }
+
+// CanvasDefaultText says "Text"
+// in the language the app shows under cx.
+func CanvasDefaultText(cx *core.Scope) string { return textFor(cx, textCanvasDefaultText) }
+
+// CanvasDefaultText is the package's CanvasDefaultText in the language of msgs.
+func (msgs Messages) CanvasDefaultText() string { return msgs.text(textCanvasDefaultText) }
+
+// CanvasDefaultImageLabel says "Image"
+// in the language the app shows under cx.
+func CanvasDefaultImageLabel(cx *core.Scope) string { return textFor(cx, textCanvasDefaultImageLabel) }
+
+// CanvasDefaultImageLabel is the package's CanvasDefaultImageLabel in the language of msgs.
+func (msgs Messages) CanvasDefaultImageLabel() string { return msgs.text(textCanvasDefaultImageLabel) }
+
+// CanvasInlineTextLabel says "Edit text"
+// in the language the app shows under cx.
+func CanvasInlineTextLabel(cx *core.Scope) string { return textFor(cx, textCanvasInlineTextLabel) }
+
+// CanvasInlineTextLabel is the package's CanvasInlineTextLabel in the language of msgs.
+func (msgs Messages) CanvasInlineTextLabel() string { return msgs.text(textCanvasInlineTextLabel) }
+
+// CanvasCrop says "Crop"
+// in the language the app shows under cx.
+func CanvasCrop(cx *core.Scope) string { return textFor(cx, textCanvasCrop) }
+
+// CanvasCrop is the package's CanvasCrop in the language of msgs.
+func (msgs Messages) CanvasCrop() string { return msgs.text(textCanvasCrop) }
+
+// CanvasDone says "Done"
+// in the language the app shows under cx.
+func CanvasDone(cx *core.Scope) string { return textFor(cx, textCanvasDone) }
+
+// CanvasDone is the package's CanvasDone in the language of msgs.
+func (msgs Messages) CanvasDone() string { return msgs.text(textCanvasDone) }
+
+// CanvasResizeRight says "Resize width"
+// in the language the app shows under cx.
+func CanvasResizeRight(cx *core.Scope) string { return textFor(cx, textCanvasResizeRight) }
+
+// CanvasResizeRight is the package's CanvasResizeRight in the language of msgs.
+func (msgs Messages) CanvasResizeRight() string { return msgs.text(textCanvasResizeRight) }
+
+// CanvasResizeBottom says "Resize height"
+// in the language the app shows under cx.
+func CanvasResizeBottom(cx *core.Scope) string { return textFor(cx, textCanvasResizeBottom) }
+
+// CanvasResizeBottom is the package's CanvasResizeBottom in the language of msgs.
+func (msgs Messages) CanvasResizeBottom() string { return msgs.text(textCanvasResizeBottom) }
+
+// CanvasResizeCorner says "Resize"
+// in the language the app shows under cx.
+func CanvasResizeCorner(cx *core.Scope) string { return textFor(cx, textCanvasResizeCorner) }
+
+// CanvasResizeCorner is the package's CanvasResizeCorner in the language of msgs.
+func (msgs Messages) CanvasResizeCorner() string { return msgs.text(textCanvasResizeCorner) }
+
+// MotionBadgePresets says "Default presets"
+// in the language the app shows under cx.
+func MotionBadgePresets(cx *core.Scope) string { return textFor(cx, textMotionBadgePresets) }
+
+// MotionBadgePresets is the package's MotionBadgePresets in the language of msgs.
+func (msgs Messages) MotionBadgePresets() string { return msgs.text(textMotionBadgePresets) }
+
+// MotionBadgeUnsaved says "Unsaved"
+// in the language the app shows under cx.
+func MotionBadgeUnsaved(cx *core.Scope) string { return textFor(cx, textMotionBadgeUnsaved) }
+
+// MotionBadgeUnsaved is the package's MotionBadgeUnsaved in the language of msgs.
+func (msgs Messages) MotionBadgeUnsaved() string { return msgs.text(textMotionBadgeUnsaved) }
+
+// MotionReducedMotion says "Reduced Motion"
+// in the language the app shows under cx.
+func MotionReducedMotion(cx *core.Scope) string { return textFor(cx, textMotionReducedMotion) }
+
+// MotionReducedMotion is the package's MotionReducedMotion in the language of msgs.
+func (msgs Messages) MotionReducedMotion() string { return msgs.text(textMotionReducedMotion) }
+
+// MotionCreateFile says "Create motion.yaml"
+// in the language the app shows under cx.
+func MotionCreateFile(cx *core.Scope) string { return textFor(cx, textMotionCreateFile) }
+
+// MotionCreateFile is the package's MotionCreateFile in the language of msgs.
+func (msgs Messages) MotionCreateFile() string { return msgs.text(textMotionCreateFile) }
+
+// MotionRevert says "Revert"
+// in the language the app shows under cx.
+func MotionRevert(cx *core.Scope) string { return textFor(cx, textMotionRevert) }
+
+// MotionRevert is the package's MotionRevert in the language of msgs.
+func (msgs Messages) MotionRevert() string { return msgs.text(textMotionRevert) }
+
+// MotionMissingBanner says "No motion.yaml in this project yet. Loaded GestureGuide presets (snap: k=200 ratio=1, reveal: k=110 ratio=1, bounce: k=80 b=18, elastic: k=320 b=16, decay 0.998, rubberBand 0.55/200/0.2)."
+// in the language the app shows under cx.
+func MotionMissingBanner(cx *core.Scope) string { return textFor(cx, textMotionMissingBanner) }
+
+// MotionMissingBanner is the package's MotionMissingBanner in the language of msgs.
+func (msgs Messages) MotionMissingBanner() string { return msgs.text(textMotionMissingBanner) }
+
+// MotionSandboxTitle says "Drag & Release Sandbox"
+// in the language the app shows under cx.
+func MotionSandboxTitle(cx *core.Scope) string { return textFor(cx, textMotionSandboxTitle) }
+
+// MotionSandboxTitle is the package's MotionSandboxTitle in the language of msgs.
+func (msgs Messages) MotionSandboxTitle() string { return msgs.text(textMotionSandboxTitle) }
+
+// MotionDragHint says "Drag the puck past bounds to feel rubber-band resistance"
+// in the language the app shows under cx.
+func MotionDragHint(cx *core.Scope) string { return textFor(cx, textMotionDragHint) }
+
+// MotionDragHint is the package's MotionDragHint in the language of msgs.
+func (msgs Messages) MotionDragHint() string { return msgs.text(textMotionDragHint) }
+
+// MotionPulse says "Pulse"
+// in the language the app shows under cx.
+func MotionPulse(cx *core.Scope) string { return textFor(cx, textMotionPulse) }
+
+// MotionPulse is the package's MotionPulse in the language of msgs.
+func (msgs Messages) MotionPulse() string { return msgs.text(textMotionPulse) }
+
+// MotionFlick says "Flick"
+// in the language the app shows under cx.
+func MotionFlick(cx *core.Scope) string { return textFor(cx, textMotionFlick) }
+
+// MotionFlick is the package's MotionFlick in the language of msgs.
+func (msgs Messages) MotionFlick() string { return msgs.text(textMotionFlick) }
+
+// MotionReset says "Reset"
+// in the language the app shows under cx.
+func MotionReset(cx *core.Scope) string { return textFor(cx, textMotionReset) }
+
+// MotionReset is the package's MotionReset in the language of msgs.
+func (msgs Messages) MotionReset() string { return msgs.text(textMotionReset) }
+
+// MotionMetricOvershoot says "Overshoot"
+// in the language the app shows under cx.
+func MotionMetricOvershoot(cx *core.Scope) string { return textFor(cx, textMotionMetricOvershoot) }
+
+// MotionMetricOvershoot is the package's MotionMetricOvershoot in the language of msgs.
+func (msgs Messages) MotionMetricOvershoot() string { return msgs.text(textMotionMetricOvershoot) }
+
+// MotionMetricSettling says "Settling"
+// in the language the app shows under cx.
+func MotionMetricSettling(cx *core.Scope) string { return textFor(cx, textMotionMetricSettling) }
+
+// MotionMetricSettling is the package's MotionMetricSettling in the language of msgs.
+func (msgs Messages) MotionMetricSettling() string { return msgs.text(textMotionMetricSettling) }
+
+// MotionMetricCritical says "Critical b"
+// in the language the app shows under cx.
+func MotionMetricCritical(cx *core.Scope) string { return textFor(cx, textMotionMetricCritical) }
+
+// MotionMetricCritical is the package's MotionMetricCritical in the language of msgs.
+func (msgs Messages) MotionMetricCritical() string { return msgs.text(textMotionMetricCritical) }
+
+// MotionMetricRatio says "Ratio"
+// in the language the app shows under cx.
+func MotionMetricRatio(cx *core.Scope) string { return textFor(cx, textMotionMetricRatio) }
+
+// MotionMetricRatio is the package's MotionMetricRatio in the language of msgs.
+func (msgs Messages) MotionMetricRatio() string { return msgs.text(textMotionMetricRatio) }
+
+// MotionRegimeUnderdamped says "underdamped"
+// in the language the app shows under cx.
+func MotionRegimeUnderdamped(cx *core.Scope) string { return textFor(cx, textMotionRegimeUnderdamped) }
+
+// MotionRegimeUnderdamped is the package's MotionRegimeUnderdamped in the language of msgs.
+func (msgs Messages) MotionRegimeUnderdamped() string { return msgs.text(textMotionRegimeUnderdamped) }
+
+// MotionRegimeCritical says "critical"
+// in the language the app shows under cx.
+func MotionRegimeCritical(cx *core.Scope) string { return textFor(cx, textMotionRegimeCritical) }
+
+// MotionRegimeCritical is the package's MotionRegimeCritical in the language of msgs.
+func (msgs Messages) MotionRegimeCritical() string { return msgs.text(textMotionRegimeCritical) }
+
+// MotionRegimeOverdamped says "overdamped"
+// in the language the app shows under cx.
+func MotionRegimeOverdamped(cx *core.Scope) string { return textFor(cx, textMotionRegimeOverdamped) }
+
+// MotionRegimeOverdamped is the package's MotionRegimeOverdamped in the language of msgs.
+func (msgs Messages) MotionRegimeOverdamped() string { return msgs.text(textMotionRegimeOverdamped) }
+
+// MotionRegimeZero says "undamped"
+// in the language the app shows under cx.
+func MotionRegimeZero(cx *core.Scope) string { return textFor(cx, textMotionRegimeZero) }
+
+// MotionRegimeZero is the package's MotionRegimeZero in the language of msgs.
+func (msgs Messages) MotionRegimeZero() string { return msgs.text(textMotionRegimeZero) }
+
+// MotionCurveTitle says "Response Curve (0 to 1.5s, 4ms Euler)"
+// in the language the app shows under cx.
+func MotionCurveTitle(cx *core.Scope) string { return textFor(cx, textMotionCurveTitle) }
+
+// MotionCurveTitle is the package's MotionCurveTitle in the language of msgs.
+func (msgs Messages) MotionCurveTitle() string { return msgs.text(textMotionCurveTitle) }
+
+// MotionLegendPos says "x(t)"
+// in the language the app shows under cx.
+func MotionLegendPos(cx *core.Scope) string { return textFor(cx, textMotionLegendPos) }
+
+// MotionLegendPos is the package's MotionLegendPos in the language of msgs.
+func (msgs Messages) MotionLegendPos() string { return msgs.text(textMotionLegendPos) }
+
+// MotionLegendVel says "v(t)"
+// in the language the app shows under cx.
+func MotionLegendVel(cx *core.Scope) string { return textFor(cx, textMotionLegendVel) }
+
+// MotionLegendVel is the package's MotionLegendVel in the language of msgs.
+func (msgs Messages) MotionLegendVel() string { return msgs.text(textMotionLegendVel) }
+
+// MotionLegendSettle says "settled"
+// in the language the app shows under cx.
+func MotionLegendSettle(cx *core.Scope) string { return textFor(cx, textMotionLegendSettle) }
+
+// MotionLegendSettle is the package's MotionLegendSettle in the language of msgs.
+func (msgs Messages) MotionLegendSettle() string { return msgs.text(textMotionLegendSettle) }
+
+// MotionCurveDecayTitle says "Decay Projection"
+// in the language the app shows under cx.
+func MotionCurveDecayTitle(cx *core.Scope) string { return textFor(cx, textMotionCurveDecayTitle) }
+
+// MotionCurveDecayTitle is the package's MotionCurveDecayTitle in the language of msgs.
+func (msgs Messages) MotionCurveDecayTitle() string { return msgs.text(textMotionCurveDecayTitle) }
+
+// MotionCurveBandTitle says "Rubber-Band Resistance"
+// in the language the app shows under cx.
+func MotionCurveBandTitle(cx *core.Scope) string { return textFor(cx, textMotionCurveBandTitle) }
+
+// MotionCurveBandTitle is the package's MotionCurveBandTitle in the language of msgs.
+func (msgs Messages) MotionCurveBandTitle() string { return msgs.text(textMotionCurveBandTitle) }
+
+// MotionTunerTitle says "Parameters"
+// in the language the app shows under cx.
+func MotionTunerTitle(cx *core.Scope) string { return textFor(cx, textMotionTunerTitle) }
+
+// MotionTunerTitle is the package's MotionTunerTitle in the language of msgs.
+func (msgs Messages) MotionTunerTitle() string { return msgs.text(textMotionTunerTitle) }
+
+// MotionCatSprings says "Springs"
+// in the language the app shows under cx.
+func MotionCatSprings(cx *core.Scope) string { return textFor(cx, textMotionCatSprings) }
+
+// MotionCatSprings is the package's MotionCatSprings in the language of msgs.
+func (msgs Messages) MotionCatSprings() string { return msgs.text(textMotionCatSprings) }
+
+// MotionCatDecays says "Decays"
+// in the language the app shows under cx.
+func MotionCatDecays(cx *core.Scope) string { return textFor(cx, textMotionCatDecays) }
+
+// MotionCatDecays is the package's MotionCatDecays in the language of msgs.
+func (msgs Messages) MotionCatDecays() string { return msgs.text(textMotionCatDecays) }
+
+// MotionCatBands says "Bands"
+// in the language the app shows under cx.
+func MotionCatBands(cx *core.Scope) string { return textFor(cx, textMotionCatBands) }
+
+// MotionCatBands is the package's MotionCatBands in the language of msgs.
+func (msgs Messages) MotionCatBands() string { return msgs.text(textMotionCatBands) }
+
+// MotionCatGestures says "Gestures"
+// in the language the app shows under cx.
+func MotionCatGestures(cx *core.Scope) string { return textFor(cx, textMotionCatGestures) }
+
+// MotionCatGestures is the package's MotionCatGestures in the language of msgs.
+func (msgs Messages) MotionCatGestures() string { return msgs.text(textMotionCatGestures) }
+
+// MotionAddPlaceholder says "New token name"
+// in the language the app shows under cx.
+func MotionAddPlaceholder(cx *core.Scope) string { return textFor(cx, textMotionAddPlaceholder) }
+
+// MotionAddPlaceholder is the package's MotionAddPlaceholder in the language of msgs.
+func (msgs Messages) MotionAddPlaceholder() string { return msgs.text(textMotionAddPlaceholder) }
+
+// MotionAdd says "Add"
+// in the language the app shows under cx.
+func MotionAdd(cx *core.Scope) string { return textFor(cx, textMotionAdd) }
+
+// MotionAdd is the package's MotionAdd in the language of msgs.
+func (msgs Messages) MotionAdd() string { return msgs.text(textMotionAdd) }
+
+// MotionPresetsLabel says "Presets"
+// in the language the app shows under cx.
+func MotionPresetsLabel(cx *core.Scope) string { return textFor(cx, textMotionPresetsLabel) }
+
+// MotionPresetsLabel is the package's MotionPresetsLabel in the language of msgs.
+func (msgs Messages) MotionPresetsLabel() string { return msgs.text(textMotionPresetsLabel) }
+
+// MotionFieldStiffness says "Stiffness (k)"
+// in the language the app shows under cx.
+func MotionFieldStiffness(cx *core.Scope) string { return textFor(cx, textMotionFieldStiffness) }
+
+// MotionFieldStiffness is the package's MotionFieldStiffness in the language of msgs.
+func (msgs Messages) MotionFieldStiffness() string { return msgs.text(textMotionFieldStiffness) }
+
+// MotionFieldDamping says "Damping (b)"
+// in the language the app shows under cx.
+func MotionFieldDamping(cx *core.Scope) string { return textFor(cx, textMotionFieldDamping) }
+
+// MotionFieldDamping is the package's MotionFieldDamping in the language of msgs.
+func (msgs Messages) MotionFieldDamping() string { return msgs.text(textMotionFieldDamping) }
+
+// MotionFieldMass says "Mass (m)"
+// in the language the app shows under cx.
+func MotionFieldMass(cx *core.Scope) string { return textFor(cx, textMotionFieldMass) }
+
+// MotionFieldMass is the package's MotionFieldMass in the language of msgs.
+func (msgs Messages) MotionFieldMass() string { return msgs.text(textMotionFieldMass) }
+
+// MotionFieldDecel says "Deceleration"
+// in the language the app shows under cx.
+func MotionFieldDecel(cx *core.Scope) string { return textFor(cx, textMotionFieldDecel) }
+
+// MotionFieldDecel is the package's MotionFieldDecel in the language of msgs.
+func (msgs Messages) MotionFieldDecel() string { return msgs.text(textMotionFieldDecel) }
+
+// MotionFieldBounce says "Bounce"
+// in the language the app shows under cx.
+func MotionFieldBounce(cx *core.Scope) string { return textFor(cx, textMotionFieldBounce) }
+
+// MotionFieldBounce is the package's MotionFieldBounce in the language of msgs.
+func (msgs Messages) MotionFieldBounce() string { return msgs.text(textMotionFieldBounce) }
+
+// MotionFieldClamp says "Clamp bounds"
+// in the language the app shows under cx.
+func MotionFieldClamp(cx *core.Scope) string { return textFor(cx, textMotionFieldClamp) }
+
+// MotionFieldClamp is the package's MotionFieldClamp in the language of msgs.
+func (msgs Messages) MotionFieldClamp() string { return msgs.text(textMotionFieldClamp) }
+
+// MotionFieldCoeff says "Coefficient"
+// in the language the app shows under cx.
+func MotionFieldCoeff(cx *core.Scope) string { return textFor(cx, textMotionFieldCoeff) }
+
+// MotionFieldCoeff is the package's MotionFieldCoeff in the language of msgs.
+func (msgs Messages) MotionFieldCoeff() string { return msgs.text(textMotionFieldCoeff) }
+
+// MotionFieldRange says "Range (pt)"
+// in the language the app shows under cx.
+func MotionFieldRange(cx *core.Scope) string { return textFor(cx, textMotionFieldRange) }
+
+// MotionFieldRange is the package's MotionFieldRange in the language of msgs.
+func (msgs Messages) MotionFieldRange() string { return msgs.text(textMotionFieldRange) }
+
+// MotionFieldVelScale says "Velocity scale"
+// in the language the app shows under cx.
+func MotionFieldVelScale(cx *core.Scope) string { return textFor(cx, textMotionFieldVelScale) }
+
+// MotionFieldVelScale is the package's MotionFieldVelScale in the language of msgs.
+func (msgs Messages) MotionFieldVelScale() string { return msgs.text(textMotionFieldVelScale) }
+
+// MotionFieldTouchSlop says "Touch slop (pt)"
+// in the language the app shows under cx.
+func MotionFieldTouchSlop(cx *core.Scope) string { return textFor(cx, textMotionFieldTouchSlop) }
+
+// MotionFieldTouchSlop is the package's MotionFieldTouchSlop in the language of msgs.
+func (msgs Messages) MotionFieldTouchSlop() string { return msgs.text(textMotionFieldTouchSlop) }
+
+// MotionFieldVelWindow says "Velocity window (ms)"
+// in the language the app shows under cx.
+func MotionFieldVelWindow(cx *core.Scope) string { return textFor(cx, textMotionFieldVelWindow) }
+
+// MotionFieldVelWindow is the package's MotionFieldVelWindow in the language of msgs.
+func (msgs Messages) MotionFieldVelWindow() string { return msgs.text(textMotionFieldVelWindow) }
+
+// MotionFieldHoldMs says "Hold duration (ms)"
+// in the language the app shows under cx.
+func MotionFieldHoldMs(cx *core.Scope) string { return textFor(cx, textMotionFieldHoldMs) }
+
+// MotionFieldHoldMs is the package's MotionFieldHoldMs in the language of msgs.
+func (msgs Messages) MotionFieldHoldMs() string { return msgs.text(textMotionFieldHoldMs) }
+
+// MotionFieldDoubleTouch says "Double touch (ms)"
+// in the language the app shows under cx.
+func MotionFieldDoubleTouch(cx *core.Scope) string { return textFor(cx, textMotionFieldDoubleTouch) }
+
+// MotionFieldDoubleTouch is the package's MotionFieldDoubleTouch in the language of msgs.
+func (msgs Messages) MotionFieldDoubleTouch() string { return msgs.text(textMotionFieldDoubleTouch) }
+
+// MotionFieldSwipeThresh says "Swipe threshold (pt)"
+// in the language the app shows under cx.
+func MotionFieldSwipeThresh(cx *core.Scope) string { return textFor(cx, textMotionFieldSwipeThresh) }
+
+// MotionFieldSwipeThresh is the package's MotionFieldSwipeThresh in the language of msgs.
+func (msgs Messages) MotionFieldSwipeThresh() string { return msgs.text(textMotionFieldSwipeThresh) }
+
+// MotionFieldSwipeVel says "Swipe velocity (pt/s)"
+// in the language the app shows under cx.
+func MotionFieldSwipeVel(cx *core.Scope) string { return textFor(cx, textMotionFieldSwipeVel) }
+
+// MotionFieldSwipeVel is the package's MotionFieldSwipeVel in the language of msgs.
+func (msgs Messages) MotionFieldSwipeVel() string { return msgs.text(textMotionFieldSwipeVel) }
+
+// MotionFieldAxisLock says "Axis lock"
+// in the language the app shows under cx.
+func MotionFieldAxisLock(cx *core.Scope) string { return textFor(cx, textMotionFieldAxisLock) }
+
+// MotionFieldAxisLock is the package's MotionFieldAxisLock in the language of msgs.
+func (msgs Messages) MotionFieldAxisLock() string { return msgs.text(textMotionFieldAxisLock) }
+
+// MotionFieldArbitration says "Arbitration"
+// in the language the app shows under cx.
+func MotionFieldArbitration(cx *core.Scope) string { return textFor(cx, textMotionFieldArbitration) }
+
+// MotionFieldArbitration is the package's MotionFieldArbitration in the language of msgs.
+func (msgs Messages) MotionFieldArbitration() string { return msgs.text(textMotionFieldArbitration) }
+
+// MotionOptionNone says "default"
+// in the language the app shows under cx.
+func MotionOptionNone(cx *core.Scope) string { return textFor(cx, textMotionOptionNone) }
+
+// MotionOptionNone is the package's MotionOptionNone in the language of msgs.
+func (msgs Messages) MotionOptionNone() string { return msgs.text(textMotionOptionNone) }
+
+// MotionNoTokens says "No tokens in this category yet."
+// in the language the app shows under cx.
+func MotionNoTokens(cx *core.Scope) string { return textFor(cx, textMotionNoTokens) }
+
+// MotionNoTokens is the package's MotionNoTokens in the language of msgs.
+func (msgs Messages) MotionNoTokens() string { return msgs.text(textMotionNoTokens) }
+
+// MotionExportTitle says "Code Export"
+// in the language the app shows under cx.
+func MotionExportTitle(cx *core.Scope) string { return textFor(cx, textMotionExportTitle) }
+
+// MotionExportTitle is the package's MotionExportTitle in the language of msgs.
+func (msgs Messages) MotionExportTitle() string { return msgs.text(textMotionExportTitle) }
+
+// MotionCopy says "Copy"
+// in the language the app shows under cx.
+func MotionCopy(cx *core.Scope) string { return textFor(cx, textMotionCopy) }
+
+// MotionCopy is the package's MotionCopy in the language of msgs.
+func (msgs Messages) MotionCopy() string { return msgs.text(textMotionCopy) }
+
+// MotionCopied says "Copied"
+// in the language the app shows under cx.
+func MotionCopied(cx *core.Scope) string { return textFor(cx, textMotionCopied) }
+
+// MotionCopied is the package's MotionCopied in the language of msgs.
+func (msgs Messages) MotionCopied() string { return msgs.text(textMotionCopied) }
+
+// MotionTabNSGo says "NSGo"
+// in the language the app shows under cx.
+func MotionTabNSGo(cx *core.Scope) string { return textFor(cx, textMotionTabNSGo) }
+
+// MotionTabNSGo is the package's MotionTabNSGo in the language of msgs.
+func (msgs Messages) MotionTabNSGo() string { return msgs.text(textMotionTabNSGo) }
+
+// MotionTabSwiftUI says "SwiftUI"
+// in the language the app shows under cx.
+func MotionTabSwiftUI(cx *core.Scope) string { return textFor(cx, textMotionTabSwiftUI) }
+
+// MotionTabSwiftUI is the package's MotionTabSwiftUI in the language of msgs.
+func (msgs Messages) MotionTabSwiftUI() string { return msgs.text(textMotionTabSwiftUI) }
+
+// MotionTabCompose says "Compose"
+// in the language the app shows under cx.
+func MotionTabCompose(cx *core.Scope) string { return textFor(cx, textMotionTabCompose) }
+
+// MotionTabCompose is the package's MotionTabCompose in the language of msgs.
+func (msgs Messages) MotionTabCompose() string { return msgs.text(textMotionTabCompose) }
+
+// MotionTabCSS says "CSS"
+// in the language the app shows under cx.
+func MotionTabCSS(cx *core.Scope) string { return textFor(cx, textMotionTabCSS) }
+
+// MotionTabCSS is the package's MotionTabCSS in the language of msgs.
+func (msgs Messages) MotionTabCSS() string { return msgs.text(textMotionTabCSS) }
+
+// MotionEmptyExport says "// No motion tokens defined."
+// in the language the app shows under cx.
+func MotionEmptyExport(cx *core.Scope) string { return textFor(cx, textMotionEmptyExport) }
+
+// MotionEmptyExport is the package's MotionEmptyExport in the language of msgs.
+func (msgs Messages) MotionEmptyExport() string { return msgs.text(textMotionEmptyExport) }
+
+// MotionBrokenTitle says "Could not parse {path}: {error}"
+// in the language the app shows under cx.
+func MotionBrokenTitle(cx *core.Scope, path string, error_ string) string {
+	return For(cx).MotionBrokenTitle(path, error_)
+}
+
+// MotionBrokenTitle is the package's MotionBrokenTitle in the language of msgs.
+func (msgs Messages) MotionBrokenTitle(path string, error_ string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.MotionBrokenTitle(path, error_))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "motionBrokenTitle", path, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].MotionBrokenTitle; f != nil {
+					return f(path, error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "motionBrokenTitle", path, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].MotionBrokenTitle; f != nil {
+					return f(path, error_)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Could not parse " + msgs.arg(path) + ": " + msgs.arg(error_)
+		case "zh-Hans":
+			return "无法解析 " + path + "：" + error_
+		}
+	}
+}
+
+// MotionFixPrompt says "Fix {path} so it parses cleanly: {error}"
+// in the language the app shows under cx.
+func MotionFixPrompt(cx *core.Scope, path string, error_ string) string {
+	return For(cx).MotionFixPrompt(path, error_)
+}
+
+// MotionFixPrompt is the package's MotionFixPrompt in the language of msgs.
+func (msgs Messages) MotionFixPrompt(path string, error_ string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.MotionFixPrompt(path, error_))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "motionFixPrompt", path, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].MotionFixPrompt; f != nil {
+					return f(path, error_)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "motionFixPrompt", path, error_); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].MotionFixPrompt; f != nil {
+					return f(path, error_)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Fix " + msgs.arg(path) + " so it parses cleanly: " + msgs.arg(error_)
+		case "zh-Hans":
+			return "修复 " + path + " 使其可正常解析：" + error_
+		}
+	}
+}
+
+// MotionNameEmptyErr says "Enter a token name."
+// in the language the app shows under cx.
+func MotionNameEmptyErr(cx *core.Scope) string { return textFor(cx, textMotionNameEmptyErr) }
+
+// MotionNameEmptyErr is the package's MotionNameEmptyErr in the language of msgs.
+func (msgs Messages) MotionNameEmptyErr() string { return msgs.text(textMotionNameEmptyErr) }
+
+// MotionNameExistsErr says "A token named “{name}” already exists."
+// in the language the app shows under cx.
+func MotionNameExistsErr(cx *core.Scope, name string) string {
+	return For(cx).MotionNameExistsErr(name)
+}
+
+// MotionNameExistsErr is the package's MotionNameExistsErr in the language of msgs.
+func (msgs Messages) MotionNameExistsErr(name string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.MotionNameExistsErr(name))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "motionNameExistsErr", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].MotionNameExistsErr; f != nil {
+					return f(name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "motionNameExistsErr", name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].MotionNameExistsErr; f != nil {
+					return f(name)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "A token named “" + msgs.arg(name) + "” already exists."
+		case "zh-Hans":
+			return "参数“" + name + "”已存在。"
+		}
+	}
+}
+
+// MotionSavedStatus says "Saved motion.yaml."
+// in the language the app shows under cx.
+func MotionSavedStatus(cx *core.Scope) string { return textFor(cx, textMotionSavedStatus) }
+
+// MotionSavedStatus is the package's MotionSavedStatus in the language of msgs.
+func (msgs Messages) MotionSavedStatus() string { return msgs.text(textMotionSavedStatus) }
+
+// MotionCreatedStatus says "Created motion.yaml."
+// in the language the app shows under cx.
+func MotionCreatedStatus(cx *core.Scope) string { return textFor(cx, textMotionCreatedStatus) }
+
+// MotionCreatedStatus is the package's MotionCreatedStatus in the language of msgs.
+func (msgs Messages) MotionCreatedStatus() string { return msgs.text(textMotionCreatedStatus) }
+
+// MotionNoFolderErr says "Open a project folder before saving motion.yaml."
+// in the language the app shows under cx.
+func MotionNoFolderErr(cx *core.Scope) string { return textFor(cx, textMotionNoFolderErr) }
+
+// MotionNoFolderErr is the package's MotionNoFolderErr in the language of msgs.
+func (msgs Messages) MotionNoFolderErr() string { return msgs.text(textMotionNoFolderErr) }
+
+// MotionDecayProjLabel says "1200 pt/s flick travels {distance} pt"
+// in the language the app shows under cx.
+func MotionDecayProjLabel(cx *core.Scope, distance string) string {
+	return For(cx).MotionDecayProjLabel(distance)
+}
+
+// MotionDecayProjLabel is the package's MotionDecayProjLabel in the language of msgs.
+func (msgs Messages) MotionDecayProjLabel(distance string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.MotionDecayProjLabel(distance))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "motionDecayProjLabel", distance); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].MotionDecayProjLabel; f != nil {
+					return f(distance)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "motionDecayProjLabel", distance); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].MotionDecayProjLabel; f != nil {
+					return f(distance)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "1200 pt/s flick travels " + msgs.arg(distance) + " pt"
+		case "zh-Hans":
+			return "1200 pt/s 轻甩滑行 " + distance + " pt"
+		}
+	}
+}
+
+// MotionAxisTimeZero says "0s"
+// in the language the app shows under cx.
+func MotionAxisTimeZero(cx *core.Scope) string { return textFor(cx, textMotionAxisTimeZero) }
+
+// MotionAxisTimeZero is the package's MotionAxisTimeZero in the language of msgs.
+func (msgs Messages) MotionAxisTimeZero() string { return msgs.text(textMotionAxisTimeZero) }
+
+// MotionAxisTimeMid says "0.5s"
+// in the language the app shows under cx.
+func MotionAxisTimeMid(cx *core.Scope) string { return textFor(cx, textMotionAxisTimeMid) }
+
+// MotionAxisTimeMid is the package's MotionAxisTimeMid in the language of msgs.
+func (msgs Messages) MotionAxisTimeMid() string { return msgs.text(textMotionAxisTimeMid) }
+
+// MotionAxisTimeOne says "1.0s"
+// in the language the app shows under cx.
+func MotionAxisTimeOne(cx *core.Scope) string { return textFor(cx, textMotionAxisTimeOne) }
+
+// MotionAxisTimeOne is the package's MotionAxisTimeOne in the language of msgs.
+func (msgs Messages) MotionAxisTimeOne() string { return msgs.text(textMotionAxisTimeOne) }
+
+// MotionAxisTimeEnd says "1.5s"
+// in the language the app shows under cx.
+func MotionAxisTimeEnd(cx *core.Scope) string { return textFor(cx, textMotionAxisTimeEnd) }
+
+// MotionAxisTimeEnd is the package's MotionAxisTimeEnd in the language of msgs.
+func (msgs Messages) MotionAxisTimeEnd() string { return msgs.text(textMotionAxisTimeEnd) }
+
+// MotionPuckLabel says "Drag me"
+// in the language the app shows under cx.
+func MotionPuckLabel(cx *core.Scope) string { return textFor(cx, textMotionPuckLabel) }
+
+// MotionPuckLabel is the package's MotionPuckLabel in the language of msgs.
+func (msgs Messages) MotionPuckLabel() string { return msgs.text(textMotionPuckLabel) }
+
+// AuditScopeLabel says "Scope"
+// in the language the app shows under cx.
+func AuditScopeLabel(cx *core.Scope) string { return textFor(cx, textAuditScopeLabel) }
+
+// AuditScopeLabel is the package's AuditScopeLabel in the language of msgs.
+func (msgs Messages) AuditScopeLabel() string { return msgs.text(textAuditScopeLabel) }
+
+// AuditScopeCurrentFile says "Current File"
+// in the language the app shows under cx.
+func AuditScopeCurrentFile(cx *core.Scope) string { return textFor(cx, textAuditScopeCurrentFile) }
+
+// AuditScopeCurrentFile is the package's AuditScopeCurrentFile in the language of msgs.
+func (msgs Messages) AuditScopeCurrentFile() string { return msgs.text(textAuditScopeCurrentFile) }
+
+// AuditScopeWholeProject says "Whole Project"
+// in the language the app shows under cx.
+func AuditScopeWholeProject(cx *core.Scope) string { return textFor(cx, textAuditScopeWholeProject) }
+
+// AuditScopeWholeProject is the package's AuditScopeWholeProject in the language of msgs.
+func (msgs Messages) AuditScopeWholeProject() string { return msgs.text(textAuditScopeWholeProject) }
+
+// AuditBudgetLabel says "Asset Budget (bytes)"
+// in the language the app shows under cx.
+func AuditBudgetLabel(cx *core.Scope) string { return textFor(cx, textAuditBudgetLabel) }
+
+// AuditBudgetLabel is the package's AuditBudgetLabel in the language of msgs.
+func (msgs Messages) AuditBudgetLabel() string { return msgs.text(textAuditBudgetLabel) }
+
+// AuditBudgetHint says "491520 = 480 KB, 0 disables"
+// in the language the app shows under cx.
+func AuditBudgetHint(cx *core.Scope) string { return textFor(cx, textAuditBudgetHint) }
+
+// AuditBudgetHint is the package's AuditBudgetHint in the language of msgs.
+func (msgs Messages) AuditBudgetHint() string { return msgs.text(textAuditBudgetHint) }
+
+// AuditBudgetInvalid says "Enter a non-negative integer byte limit."
+// in the language the app shows under cx.
+func AuditBudgetInvalid(cx *core.Scope) string { return textFor(cx, textAuditBudgetInvalid) }
+
+// AuditBudgetInvalid is the package's AuditBudgetInvalid in the language of msgs.
+func (msgs Messages) AuditBudgetInvalid() string { return msgs.text(textAuditBudgetInvalid) }
+
+// AuditRefresh says "Refresh"
+// in the language the app shows under cx.
+func AuditRefresh(cx *core.Scope) string { return textFor(cx, textAuditRefresh) }
+
+// AuditRefresh is the package's AuditRefresh in the language of msgs.
+func (msgs Messages) AuditRefresh() string { return msgs.text(textAuditRefresh) }
+
+// AuditRunning says "Auditing…"
+// in the language the app shows under cx.
+func AuditRunning(cx *core.Scope) string { return textFor(cx, textAuditRunning) }
+
+// AuditRunning is the package's AuditRunning in the language of msgs.
+func (msgs Messages) AuditRunning() string { return msgs.text(textAuditRunning) }
+
+// AuditSeverityAll says "All"
+// in the language the app shows under cx.
+func AuditSeverityAll(cx *core.Scope) string { return textFor(cx, textAuditSeverityAll) }
+
+// AuditSeverityAll is the package's AuditSeverityAll in the language of msgs.
+func (msgs Messages) AuditSeverityAll() string { return msgs.text(textAuditSeverityAll) }
+
+// AuditSeverityError says "Error"
+// in the language the app shows under cx.
+func AuditSeverityError(cx *core.Scope) string { return textFor(cx, textAuditSeverityError) }
+
+// AuditSeverityError is the package's AuditSeverityError in the language of msgs.
+func (msgs Messages) AuditSeverityError() string { return msgs.text(textAuditSeverityError) }
+
+// AuditSeverityWarning says "Warning"
+// in the language the app shows under cx.
+func AuditSeverityWarning(cx *core.Scope) string { return textFor(cx, textAuditSeverityWarning) }
+
+// AuditSeverityWarning is the package's AuditSeverityWarning in the language of msgs.
+func (msgs Messages) AuditSeverityWarning() string { return msgs.text(textAuditSeverityWarning) }
+
+// AuditNoFolder says "Open a project folder to run design checks."
+// in the language the app shows under cx.
+func AuditNoFolder(cx *core.Scope) string { return textFor(cx, textAuditNoFolder) }
+
+// AuditNoFolder is the package's AuditNoFolder in the language of msgs.
+func (msgs Messages) AuditNoFolder() string { return msgs.text(textAuditNoFolder) }
+
+// AuditNoFileSelected says "Open a Scenra file first or switch scope to Whole Project."
+// in the language the app shows under cx.
+func AuditNoFileSelected(cx *core.Scope) string { return textFor(cx, textAuditNoFileSelected) }
+
+// AuditNoFileSelected is the package's AuditNoFileSelected in the language of msgs.
+func (msgs Messages) AuditNoFileSelected() string { return msgs.text(textAuditNoFileSelected) }
+
+// AuditNoIssues says "No design issues found."
+// in the language the app shows under cx.
+func AuditNoIssues(cx *core.Scope) string { return textFor(cx, textAuditNoIssues) }
+
+// AuditNoIssues is the package's AuditNoIssues in the language of msgs.
+func (msgs Messages) AuditNoIssues() string { return msgs.text(textAuditNoIssues) }
+
+// AuditNoMatchingIssues says "No issues match the current filters."
+// in the language the app shows under cx.
+func AuditNoMatchingIssues(cx *core.Scope) string { return textFor(cx, textAuditNoMatchingIssues) }
+
+// AuditNoMatchingIssues is the package's AuditNoMatchingIssues in the language of msgs.
+func (msgs Messages) AuditNoMatchingIssues() string { return msgs.text(textAuditNoMatchingIssues) }
+
+// AuditCheckedFiles says "{count, plural, one {# file checked} other {# files checked}}"
+// in the language the app shows under cx.
+func AuditCheckedFiles(cx *core.Scope, count int) string { return For(cx).AuditCheckedFiles(count) }
+
+// AuditCheckedFiles is the package's AuditCheckedFiles in the language of msgs.
+func (msgs Messages) AuditCheckedFiles(count int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AuditCheckedFiles(count))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "auditCheckedFiles", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AuditCheckedFiles; f != nil {
+					return f(count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "auditCheckedFiles", count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AuditCheckedFiles; f != nil {
+					return f(count)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			var b strings.Builder
+			switch i18n.Cardinal("en", float64(count)) {
+			case i18n.One:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" file checked")
+			default:
+				b.WriteString(msgs.arg(i18n.FormatNumber("en", float64(count))))
+				b.WriteString(" files checked")
+			}
+			return b.String()
+		case "zh-Hans":
+			return "已检查 " + i18n.FormatNumber("zh-Hans", float64(count)) + " 个文件"
+		}
+	}
+}
+
+// AuditIssueSummary says "{total} issues ({errors} errors, {warnings} warnings)"
+// in the language the app shows under cx.
+func AuditIssueSummary(cx *core.Scope, total int, errors int, warnings int) string {
+	return For(cx).AuditIssueSummary(total, errors, warnings)
+}
+
+// AuditIssueSummary is the package's AuditIssueSummary in the language of msgs.
+func (msgs Messages) AuditIssueSummary(total int, errors int, warnings int) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.AuditIssueSummary(total, errors, warnings))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "auditIssueSummary", total, errors, warnings); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].AuditIssueSummary; f != nil {
+					return f(total, errors, warnings)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "auditIssueSummary", total, errors, warnings); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].AuditIssueSummary; f != nil {
+					return f(total, errors, warnings)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return msgs.arg(i18n.FormatNumber("en", float64(total))) + " issues (" + msgs.arg(i18n.FormatNumber("en", float64(errors))) + " errors, " + msgs.arg(i18n.FormatNumber("en", float64(warnings))) + " warnings)"
+		case "zh-Hans":
+			return i18n.FormatNumber("zh-Hans", float64(total)) + " 个问题（" + i18n.FormatNumber("zh-Hans", float64(errors)) + " 个错误，" + i18n.FormatNumber("zh-Hans", float64(warnings)) + " 个警告）"
+		}
+	}
+}
+
+// AuditRuleContrastAA says "Contrast AA"
+// in the language the app shows under cx.
+func AuditRuleContrastAA(cx *core.Scope) string { return textFor(cx, textAuditRuleContrastAA) }
+
+// AuditRuleContrastAA is the package's AuditRuleContrastAA in the language of msgs.
+func (msgs Messages) AuditRuleContrastAA() string { return msgs.text(textAuditRuleContrastAA) }
+
+// AuditRuleTouchTarget says "Touch Target"
+// in the language the app shows under cx.
+func AuditRuleTouchTarget(cx *core.Scope) string { return textFor(cx, textAuditRuleTouchTarget) }
+
+// AuditRuleTouchTarget is the package's AuditRuleTouchTarget in the language of msgs.
+func (msgs Messages) AuditRuleTouchTarget() string { return msgs.text(textAuditRuleTouchTarget) }
+
+// AuditRuleDarkMode says "Dark Mode"
+// in the language the app shows under cx.
+func AuditRuleDarkMode(cx *core.Scope) string { return textFor(cx, textAuditRuleDarkMode) }
+
+// AuditRuleDarkMode is the package's AuditRuleDarkMode in the language of msgs.
+func (msgs Messages) AuditRuleDarkMode() string { return msgs.text(textAuditRuleDarkMode) }
+
+// AuditRuleAssetBudget says "Asset Budget"
+// in the language the app shows under cx.
+func AuditRuleAssetBudget(cx *core.Scope) string { return textFor(cx, textAuditRuleAssetBudget) }
+
+// AuditRuleAssetBudget is the package's AuditRuleAssetBudget in the language of msgs.
+func (msgs Messages) AuditRuleAssetBudget() string { return msgs.text(textAuditRuleAssetBudget) }
+
+// AuditRuleUnknownClass says "Unknown Class"
+// in the language the app shows under cx.
+func AuditRuleUnknownClass(cx *core.Scope) string { return textFor(cx, textAuditRuleUnknownClass) }
+
+// AuditRuleUnknownClass is the package's AuditRuleUnknownClass in the language of msgs.
+func (msgs Messages) AuditRuleUnknownClass() string { return msgs.text(textAuditRuleUnknownClass) }
+
+// AuditRuleLayout says "Layout"
+// in the language the app shows under cx.
+func AuditRuleLayout(cx *core.Scope) string { return textFor(cx, textAuditRuleLayout) }
+
+// AuditRuleLayout is the package's AuditRuleLayout in the language of msgs.
+func (msgs Messages) AuditRuleLayout() string { return msgs.text(textAuditRuleLayout) }
+
+// AuditRuleParse says "Parse"
+// in the language the app shows under cx.
+func AuditRuleParse(cx *core.Scope) string { return textFor(cx, textAuditRuleParse) }
+
+// AuditRuleParse is the package's AuditRuleParse in the language of msgs.
+func (msgs Messages) AuditRuleParse() string { return msgs.text(textAuditRuleParse) }
+
+// ExportTitle says "Export"
+// in the language the app shows under cx.
+func ExportTitle(cx *core.Scope) string { return textFor(cx, textExportTitle) }
+
+// ExportTitle is the package's ExportTitle in the language of msgs.
+func (msgs Messages) ExportTitle() string { return msgs.text(textExportTitle) }
+
+// ExportTargetLabel says "Target"
+// in the language the app shows under cx.
+func ExportTargetLabel(cx *core.Scope) string { return textFor(cx, textExportTargetLabel) }
+
+// ExportTargetLabel is the package's ExportTargetLabel in the language of msgs.
+func (msgs Messages) ExportTargetLabel() string { return msgs.text(textExportTargetLabel) }
+
+// ExportScopeFile says "Current File"
+// in the language the app shows under cx.
+func ExportScopeFile(cx *core.Scope) string { return textFor(cx, textExportScopeFile) }
+
+// ExportScopeFile is the package's ExportScopeFile in the language of msgs.
+func (msgs Messages) ExportScopeFile() string { return msgs.text(textExportScopeFile) }
+
+// ExportScopeElement says "Selected Element"
+// in the language the app shows under cx.
+func ExportScopeElement(cx *core.Scope) string { return textFor(cx, textExportScopeElement) }
+
+// ExportScopeElement is the package's ExportScopeElement in the language of msgs.
+func (msgs Messages) ExportScopeElement() string { return msgs.text(textExportScopeElement) }
+
+// ExportScopeFlow says "Flow"
+// in the language the app shows under cx.
+func ExportScopeFlow(cx *core.Scope) string { return textFor(cx, textExportScopeFlow) }
+
+// ExportScopeFlow is the package's ExportScopeFlow in the language of msgs.
+func (msgs Messages) ExportScopeFlow() string { return msgs.text(textExportScopeFlow) }
+
+// ExportDesignLabel says "Item"
+// in the language the app shows under cx.
+func ExportDesignLabel(cx *core.Scope) string { return textFor(cx, textExportDesignLabel) }
+
+// ExportDesignLabel is the package's ExportDesignLabel in the language of msgs.
+func (msgs Messages) ExportDesignLabel() string { return msgs.text(textExportDesignLabel) }
+
+// ExportAllFlows says "All Flows"
+// in the language the app shows under cx.
+func ExportAllFlows(cx *core.Scope) string { return textFor(cx, textExportAllFlows) }
+
+// ExportAllFlows is the package's ExportAllFlows in the language of msgs.
+func (msgs Messages) ExportAllFlows() string { return msgs.text(textExportAllFlows) }
+
+// ExportFormatLabel says "Format"
+// in the language the app shows under cx.
+func ExportFormatLabel(cx *core.Scope) string { return textFor(cx, textExportFormatLabel) }
+
+// ExportFormatLabel is the package's ExportFormatLabel in the language of msgs.
+func (msgs Messages) ExportFormatLabel() string { return msgs.text(textExportFormatLabel) }
+
+// ExportScaleLabel says "Scale"
+// in the language the app shows under cx.
+func ExportScaleLabel(cx *core.Scope) string { return textFor(cx, textExportScaleLabel) }
+
+// ExportScaleLabel is the package's ExportScaleLabel in the language of msgs.
+func (msgs Messages) ExportScaleLabel() string { return msgs.text(textExportScaleLabel) }
+
+// ExportThemeLabel says "Theme"
+// in the language the app shows under cx.
+func ExportThemeLabel(cx *core.Scope) string { return textFor(cx, textExportThemeLabel) }
+
+// ExportThemeLabel is the package's ExportThemeLabel in the language of msgs.
+func (msgs Messages) ExportThemeLabel() string { return msgs.text(textExportThemeLabel) }
+
+// ExportThemeFollow says "Follow Editor"
+// in the language the app shows under cx.
+func ExportThemeFollow(cx *core.Scope) string { return textFor(cx, textExportThemeFollow) }
+
+// ExportThemeFollow is the package's ExportThemeFollow in the language of msgs.
+func (msgs Messages) ExportThemeFollow() string { return msgs.text(textExportThemeFollow) }
+
+// ExportLangLabel says "Language"
+// in the language the app shows under cx.
+func ExportLangLabel(cx *core.Scope) string { return textFor(cx, textExportLangLabel) }
+
+// ExportLangLabel is the package's ExportLangLabel in the language of msgs.
+func (msgs Messages) ExportLangLabel() string { return msgs.text(textExportLangLabel) }
+
+// ExportLangFollow says "Follow Editor"
+// in the language the app shows under cx.
+func ExportLangFollow(cx *core.Scope) string { return textFor(cx, textExportLangFollow) }
+
+// ExportLangFollow is the package's ExportLangFollow in the language of msgs.
+func (msgs Messages) ExportLangFollow() string { return msgs.text(textExportLangFollow) }
+
+// ExportModeLabel says "Variable Mode"
+// in the language the app shows under cx.
+func ExportModeLabel(cx *core.Scope) string { return textFor(cx, textExportModeLabel) }
+
+// ExportModeLabel is the package's ExportModeLabel in the language of msgs.
+func (msgs Messages) ExportModeLabel() string { return msgs.text(textExportModeLabel) }
+
+// ExportModePlaceholder says "e.g. compact dark"
+// in the language the app shows under cx.
+func ExportModePlaceholder(cx *core.Scope) string { return textFor(cx, textExportModePlaceholder) }
+
+// ExportModePlaceholder is the package's ExportModePlaceholder in the language of msgs.
+func (msgs Messages) ExportModePlaceholder() string { return msgs.text(textExportModePlaceholder) }
+
+// ExportQualityLabel says "JPEG Quality"
+// in the language the app shows under cx.
+func ExportQualityLabel(cx *core.Scope) string { return textFor(cx, textExportQualityLabel) }
+
+// ExportQualityLabel is the package's ExportQualityLabel in the language of msgs.
+func (msgs Messages) ExportQualityLabel() string { return msgs.text(textExportQualityLabel) }
+
+// ExportMaxBytesLabel says "Max Bytes"
+// in the language the app shows under cx.
+func ExportMaxBytesLabel(cx *core.Scope) string { return textFor(cx, textExportMaxBytesLabel) }
+
+// ExportMaxBytesLabel is the package's ExportMaxBytesLabel in the language of msgs.
+func (msgs Messages) ExportMaxBytesLabel() string { return msgs.text(textExportMaxBytesLabel) }
+
+// ExportMaxBytesHint says "Optional, e.g. 491520 (480 KB)"
+// in the language the app shows under cx.
+func ExportMaxBytesHint(cx *core.Scope) string { return textFor(cx, textExportMaxBytesHint) }
+
+// ExportMaxBytesHint is the package's ExportMaxBytesHint in the language of msgs.
+func (msgs Messages) ExportMaxBytesHint() string { return msgs.text(textExportMaxBytesHint) }
+
+// ExportOutputLabel says "Output Path"
+// in the language the app shows under cx.
+func ExportOutputLabel(cx *core.Scope) string { return textFor(cx, textExportOutputLabel) }
+
+// ExportOutputLabel is the package's ExportOutputLabel in the language of msgs.
+func (msgs Messages) ExportOutputLabel() string { return msgs.text(textExportOutputLabel) }
+
+// ExportOutputHint says "Optional file or folder path (empty saves a temp file)"
+// in the language the app shows under cx.
+func ExportOutputHint(cx *core.Scope) string { return textFor(cx, textExportOutputHint) }
+
+// ExportOutputHint is the package's ExportOutputHint in the language of msgs.
+func (msgs Messages) ExportOutputHint() string { return msgs.text(textExportOutputHint) }
+
+// ExportBrowse says "Folder…"
+// in the language the app shows under cx.
+func ExportBrowse(cx *core.Scope) string { return textFor(cx, textExportBrowse) }
+
+// ExportBrowse is the package's ExportBrowse in the language of msgs.
+func (msgs Messages) ExportBrowse() string { return msgs.text(textExportBrowse) }
+
+// ExportClose says "Close"
+// in the language the app shows under cx.
+func ExportClose(cx *core.Scope) string { return textFor(cx, textExportClose) }
+
+// ExportClose is the package's ExportClose in the language of msgs.
+func (msgs Messages) ExportClose() string { return msgs.text(textExportClose) }
+
+// ExportAction says "Export"
+// in the language the app shows under cx.
+func ExportAction(cx *core.Scope) string { return textFor(cx, textExportAction) }
+
+// ExportAction is the package's ExportAction in the language of msgs.
+func (msgs Messages) ExportAction() string { return msgs.text(textExportAction) }
+
+// ExportAll says "Export All in File"
+// in the language the app shows under cx.
+func ExportAll(cx *core.Scope) string { return textFor(cx, textExportAll) }
+
+// ExportAll is the package's ExportAll in the language of msgs.
+func (msgs Messages) ExportAll() string { return msgs.text(textExportAll) }
+
+// Exporting says "Exporting…"
+// in the language the app shows under cx.
+func Exporting(cx *core.Scope) string { return textFor(cx, textExporting) }
+
+// Exporting is the package's Exporting in the language of msgs.
+func (msgs Messages) Exporting() string { return msgs.text(textExporting) }
+
+// ExportReveal says "Reveal"
+// in the language the app shows under cx.
+func ExportReveal(cx *core.Scope) string { return textFor(cx, textExportReveal) }
+
+// ExportReveal is the package's ExportReveal in the language of msgs.
+func (msgs Messages) ExportReveal() string { return msgs.text(textExportReveal) }
+
+// ExportNoFile says "Open a Scenra file before exporting."
+// in the language the app shows under cx.
+func ExportNoFile(cx *core.Scope) string { return textFor(cx, textExportNoFile) }
+
+// ExportNoFile is the package's ExportNoFile in the language of msgs.
+func (msgs Messages) ExportNoFile() string { return msgs.text(textExportNoFile) }
+
+// ExportSVGFlowNote says "SVG export is not available for flow charts."
+// in the language the app shows under cx.
+func ExportSVGFlowNote(cx *core.Scope) string { return textFor(cx, textExportSVGFlowNote) }
+
+// ExportSVGFlowNote is the package's ExportSVGFlowNote in the language of msgs.
+func (msgs Messages) ExportSVGFlowNote() string { return msgs.text(textExportSVGFlowNote) }
+
+// ExportInvalidMaxBytes says "Max Bytes must be empty or a non-negative integer."
+// in the language the app shows under cx.
+func ExportInvalidMaxBytes(cx *core.Scope) string { return textFor(cx, textExportInvalidMaxBytes) }
+
+// ExportInvalidMaxBytes is the package's ExportInvalidMaxBytes in the language of msgs.
+func (msgs Messages) ExportInvalidMaxBytes() string { return msgs.text(textExportInvalidMaxBytes) }
+
+// ExportBatchPickDir says "Pick Output Folder"
+// in the language the app shows under cx.
+func ExportBatchPickDir(cx *core.Scope) string { return textFor(cx, textExportBatchPickDir) }
+
+// ExportBatchPickDir is the package's ExportBatchPickDir in the language of msgs.
+func (msgs Messages) ExportBatchPickDir() string { return msgs.text(textExportBatchPickDir) }
+
+// ExportBatchDone says "Exported {ok}/{total} items ({size}) to {dir}"
+// in the language the app shows under cx.
+func ExportBatchDone(cx *core.Scope, ok int, total int, size string, dir string) string {
+	return For(cx).ExportBatchDone(ok, total, size, dir)
+}
+
+// ExportBatchDone is the package's ExportBatchDone in the language of msgs.
+func (msgs Messages) ExportBatchDone(ok int, total int, size string, dir string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ExportBatchDone(ok, total, size, dir))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "exportBatchDone", ok, total, size, dir); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ExportBatchDone; f != nil {
+					return f(ok, total, size, dir)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "exportBatchDone", ok, total, size, dir); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ExportBatchDone; f != nil {
+					return f(ok, total, size, dir)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Exported " + msgs.arg(i18n.FormatNumber("en", float64(ok))) + "/" + msgs.arg(i18n.FormatNumber("en", float64(total))) + " items (" + msgs.arg(size) + ") to " + msgs.arg(dir)
+		case "zh-Hans":
+			return "已导出 " + i18n.FormatNumber("zh-Hans", float64(ok)) + "/" + i18n.FormatNumber("zh-Hans", float64(total)) + " 项（" + size + "）到 " + dir
+		}
+	}
+}
+
+// ExportBatchPartial says "Exported {ok}/{total} items. Errors: {errors}"
+// in the language the app shows under cx.
+func ExportBatchPartial(cx *core.Scope, ok int, total int, errors string) string {
+	return For(cx).ExportBatchPartial(ok, total, errors)
+}
+
+// ExportBatchPartial is the package's ExportBatchPartial in the language of msgs.
+func (msgs Messages) ExportBatchPartial(ok int, total int, errors string) string {
+	if i18n.IsPseudo(msgs.lang) {
+		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ExportBatchPartial(ok, total, errors))
+	}
+	s := supplied.Load()
+	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "exportBatchPartial", ok, total, errors); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ExportBatchPartial; f != nil {
+					return f(ok, total, errors)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "exportBatchPartial", ok, total, errors); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ExportBatchPartial; f != nil {
+					return f(ok, total, errors)
+				}
+			}
+		}
+		switch lang {
+		case "", "en":
+			return "Exported " + msgs.arg(i18n.FormatNumber("en", float64(ok))) + "/" + msgs.arg(i18n.FormatNumber("en", float64(total))) + " items. Errors: " + msgs.arg(errors)
+		case "zh-Hans":
+			return "已导出 " + i18n.FormatNumber("zh-Hans", float64(ok)) + "/" + i18n.FormatNumber("zh-Hans", float64(total)) + " 项。错误：" + errors
+		}
+	}
+}
+
+// ExportResultTitle says "Exported"
+// in the language the app shows under cx.
+func ExportResultTitle(cx *core.Scope) string { return textFor(cx, textExportResultTitle) }
+
+// ExportResultTitle is the package's ExportResultTitle in the language of msgs.
+func (msgs Messages) ExportResultTitle() string { return msgs.text(textExportResultTitle) }
+
+// PreviewPlay says "Preview"
+// in the language the app shows under cx.
+func PreviewPlay(cx *core.Scope) string { return textFor(cx, textPreviewPlay) }
+
+// PreviewPlay is the package's PreviewPlay in the language of msgs.
+func (msgs Messages) PreviewPlay() string { return msgs.text(textPreviewPlay) }
+
+// PreviewStop says "Stop Preview"
+// in the language the app shows under cx.
+func PreviewStop(cx *core.Scope) string { return textFor(cx, textPreviewStop) }
+
+// PreviewStop is the package's PreviewStop in the language of msgs.
+func (msgs Messages) PreviewStop() string { return msgs.text(textPreviewStop) }
+
+// PreviewReset says "Reset Preview"
+// in the language the app shows under cx.
+func PreviewReset(cx *core.Scope) string { return textFor(cx, textPreviewReset) }
+
+// PreviewReset is the package's PreviewReset in the language of msgs.
+func (msgs Messages) PreviewReset() string { return msgs.text(textPreviewReset) }
+
+// Board says "Board"
+// in the language the app shows under cx.
+func Board(cx *core.Scope) string { return textFor(cx, textBoard) }
+
+// Board is the package's Board in the language of msgs.
+func (msgs Messages) Board() string { return msgs.text(textBoard) }
+
+// BoardFitAll says "Fit All"
+// in the language the app shows under cx.
+func BoardFitAll(cx *core.Scope) string { return textFor(cx, textBoardFitAll) }
+
+// BoardFitAll is the package's BoardFitAll in the language of msgs.
+func (msgs Messages) BoardFitAll() string { return msgs.text(textBoardFitAll) }
+
+// BoardEmpty says "No screens in this project yet."
+// in the language the app shows under cx.
+func BoardEmpty(cx *core.Scope) string { return textFor(cx, textBoardEmpty) }
+
+// BoardEmpty is the package's BoardEmpty in the language of msgs.
+func (msgs Messages) BoardEmpty() string { return msgs.text(textBoardEmpty) }
+
+// BoardAutoLayout says "Auto Layout"
+// in the language the app shows under cx.
+func BoardAutoLayout(cx *core.Scope) string { return textFor(cx, textBoardAutoLayout) }
+
+// BoardAutoLayout is the package's BoardAutoLayout in the language of msgs.
+func (msgs Messages) BoardAutoLayout() string { return msgs.text(textBoardAutoLayout) }
+
+// CanvasGrid says "Layout Grid"
+// in the language the app shows under cx.
+func CanvasGrid(cx *core.Scope) string { return textFor(cx, textCanvasGrid) }
+
+// CanvasGrid is the package's CanvasGrid in the language of msgs.
+func (msgs Messages) CanvasGrid() string { return msgs.text(textCanvasGrid) }
+
+// CanvasCopyStyle says "Copy Style"
+// in the language the app shows under cx.
+func CanvasCopyStyle(cx *core.Scope) string { return textFor(cx, textCanvasCopyStyle) }
+
+// CanvasCopyStyle is the package's CanvasCopyStyle in the language of msgs.
+func (msgs Messages) CanvasCopyStyle() string { return msgs.text(textCanvasCopyStyle) }
+
+// CanvasPasteStyle says "Paste Style"
+// in the language the app shows under cx.
+func CanvasPasteStyle(cx *core.Scope) string { return textFor(cx, textCanvasPasteStyle) }
+
+// CanvasPasteStyle is the package's CanvasPasteStyle in the language of msgs.
+func (msgs Messages) CanvasPasteStyle() string { return msgs.text(textCanvasPasteStyle) }
+
+// CanvasAlignLeft says "Align Left"
+// in the language the app shows under cx.
+func CanvasAlignLeft(cx *core.Scope) string { return textFor(cx, textCanvasAlignLeft) }
+
+// CanvasAlignLeft is the package's CanvasAlignLeft in the language of msgs.
+func (msgs Messages) CanvasAlignLeft() string { return msgs.text(textCanvasAlignLeft) }
+
+// CanvasAlignCenter says "Align Center"
+// in the language the app shows under cx.
+func CanvasAlignCenter(cx *core.Scope) string { return textFor(cx, textCanvasAlignCenter) }
+
+// CanvasAlignCenter is the package's CanvasAlignCenter in the language of msgs.
+func (msgs Messages) CanvasAlignCenter() string { return msgs.text(textCanvasAlignCenter) }
+
+// CanvasAlignRight says "Align Right"
+// in the language the app shows under cx.
+func CanvasAlignRight(cx *core.Scope) string { return textFor(cx, textCanvasAlignRight) }
+
+// CanvasAlignRight is the package's CanvasAlignRight in the language of msgs.
+func (msgs Messages) CanvasAlignRight() string { return msgs.text(textCanvasAlignRight) }
+
+// CanvasAlignTop says "Align Top"
+// in the language the app shows under cx.
+func CanvasAlignTop(cx *core.Scope) string { return textFor(cx, textCanvasAlignTop) }
+
+// CanvasAlignTop is the package's CanvasAlignTop in the language of msgs.
+func (msgs Messages) CanvasAlignTop() string { return msgs.text(textCanvasAlignTop) }
+
+// CanvasAlignMiddle says "Align Middle"
+// in the language the app shows under cx.
+func CanvasAlignMiddle(cx *core.Scope) string { return textFor(cx, textCanvasAlignMiddle) }
+
+// CanvasAlignMiddle is the package's CanvasAlignMiddle in the language of msgs.
+func (msgs Messages) CanvasAlignMiddle() string { return msgs.text(textCanvasAlignMiddle) }
+
+// CanvasAlignBottom says "Align Bottom"
+// in the language the app shows under cx.
+func CanvasAlignBottom(cx *core.Scope) string { return textFor(cx, textCanvasAlignBottom) }
+
+// CanvasAlignBottom is the package's CanvasAlignBottom in the language of msgs.
+func (msgs Messages) CanvasAlignBottom() string { return msgs.text(textCanvasAlignBottom) }
+
+// CanvasDistributeH says "Distribute Horizontally"
+// in the language the app shows under cx.
+func CanvasDistributeH(cx *core.Scope) string { return textFor(cx, textCanvasDistributeH) }
+
+// CanvasDistributeH is the package's CanvasDistributeH in the language of msgs.
+func (msgs Messages) CanvasDistributeH() string { return msgs.text(textCanvasDistributeH) }
+
+// CanvasDistributeV says "Distribute Vertically"
+// in the language the app shows under cx.
+func CanvasDistributeV(cx *core.Scope) string { return textFor(cx, textCanvasDistributeV) }
+
+// CanvasDistributeV is the package's CanvasDistributeV in the language of msgs.
+func (msgs Messages) CanvasDistributeV() string { return msgs.text(textCanvasDistributeV) }
+
+// CanvasShapes says "Vector Shapes"
+// in the language the app shows under cx.
+func CanvasShapes(cx *core.Scope) string { return textFor(cx, textCanvasShapes) }
+
+// CanvasShapes is the package's CanvasShapes in the language of msgs.
+func (msgs Messages) CanvasShapes() string { return msgs.text(textCanvasShapes) }
+
+// CanvasShapeRect says "Rectangle"
+// in the language the app shows under cx.
+func CanvasShapeRect(cx *core.Scope) string { return textFor(cx, textCanvasShapeRect) }
+
+// CanvasShapeRect is the package's CanvasShapeRect in the language of msgs.
+func (msgs Messages) CanvasShapeRect() string { return msgs.text(textCanvasShapeRect) }
+
+// CanvasShapeEllipse says "Ellipse"
+// in the language the app shows under cx.
+func CanvasShapeEllipse(cx *core.Scope) string { return textFor(cx, textCanvasShapeEllipse) }
+
+// CanvasShapeEllipse is the package's CanvasShapeEllipse in the language of msgs.
+func (msgs Messages) CanvasShapeEllipse() string { return msgs.text(textCanvasShapeEllipse) }
+
+// CanvasShapeLine says "Line"
+// in the language the app shows under cx.
+func CanvasShapeLine(cx *core.Scope) string { return textFor(cx, textCanvasShapeLine) }
+
+// CanvasShapeLine is the package's CanvasShapeLine in the language of msgs.
+func (msgs Messages) CanvasShapeLine() string { return msgs.text(textCanvasShapeLine) }
+
+// CanvasShapePolygon says "Polygon"
+// in the language the app shows under cx.
+func CanvasShapePolygon(cx *core.Scope) string { return textFor(cx, textCanvasShapePolygon) }
+
+// CanvasShapePolygon is the package's CanvasShapePolygon in the language of msgs.
+func (msgs Messages) CanvasShapePolygon() string { return msgs.text(textCanvasShapePolygon) }
+
+// CanvasShapeStar says "Star"
+// in the language the app shows under cx.
+func CanvasShapeStar(cx *core.Scope) string { return textFor(cx, textCanvasShapeStar) }
+
+// CanvasShapeStar is the package's CanvasShapeStar in the language of msgs.
+func (msgs Messages) CanvasShapeStar() string { return msgs.text(textCanvasShapeStar) }
+
+// CanvasBoolUnite says "Unite"
+// in the language the app shows under cx.
+func CanvasBoolUnite(cx *core.Scope) string { return textFor(cx, textCanvasBoolUnite) }
+
+// CanvasBoolUnite is the package's CanvasBoolUnite in the language of msgs.
+func (msgs Messages) CanvasBoolUnite() string { return msgs.text(textCanvasBoolUnite) }
+
+// CanvasBoolSubtract says "Subtract"
+// in the language the app shows under cx.
+func CanvasBoolSubtract(cx *core.Scope) string { return textFor(cx, textCanvasBoolSubtract) }
+
+// CanvasBoolSubtract is the package's CanvasBoolSubtract in the language of msgs.
+func (msgs Messages) CanvasBoolSubtract() string { return msgs.text(textCanvasBoolSubtract) }
+
+// CanvasBoolIntersect says "Intersect"
+// in the language the app shows under cx.
+func CanvasBoolIntersect(cx *core.Scope) string { return textFor(cx, textCanvasBoolIntersect) }
+
+// CanvasBoolIntersect is the package's CanvasBoolIntersect in the language of msgs.
+func (msgs Messages) CanvasBoolIntersect() string { return msgs.text(textCanvasBoolIntersect) }
+
+// CanvasBoolExclude says "Exclude"
+// in the language the app shows under cx.
+func CanvasBoolExclude(cx *core.Scope) string { return textFor(cx, textCanvasBoolExclude) }
+
+// CanvasBoolExclude is the package's CanvasBoolExclude in the language of msgs.
+func (msgs Messages) CanvasBoolExclude() string { return msgs.text(textCanvasBoolExclude) }
+
+// AuditRuleFont says "Fonts"
+// in the language the app shows under cx.
+func AuditRuleFont(cx *core.Scope) string { return textFor(cx, textAuditRuleFont) }
+
+// AuditRuleFont is the package's AuditRuleFont in the language of msgs.
+func (msgs Messages) AuditRuleFont() string { return msgs.text(textAuditRuleFont) }
+
+// PropChartType says "Chart type"
+// in the language the app shows under cx.
+func PropChartType(cx *core.Scope) string { return textFor(cx, textPropChartType) }
+
+// PropChartType is the package's PropChartType in the language of msgs.
+func (msgs Messages) PropChartType() string { return msgs.text(textPropChartType) }
+
+// PropLegend says "Legend"
+// in the language the app shows under cx.
+func PropLegend(cx *core.Scope) string { return textFor(cx, textPropLegend) }
+
+// PropLegend is the package's PropLegend in the language of msgs.
+func (msgs Messages) PropLegend() string { return msgs.text(textPropLegend) }
+
+// PropSmooth says "Smooth"
+// in the language the app shows under cx.
+func PropSmooth(cx *core.Scope) string { return textFor(cx, textPropSmooth) }
+
+// PropSmooth is the package's PropSmooth in the language of msgs.
+func (msgs Messages) PropSmooth() string { return msgs.text(textPropSmooth) }
+
+// PropStriped says "Striped"
+// in the language the app shows under cx.
+func PropStriped(cx *core.Scope) string { return textFor(cx, textPropStriped) }
+
+// PropStriped is the package's PropStriped in the language of msgs.
+func (msgs Messages) PropStriped() string { return msgs.text(textPropStriped) }
+
+// PropSortable says "Sortable"
+// in the language the app shows under cx.
+func PropSortable(cx *core.Scope) string { return textFor(cx, textPropSortable) }
+
+// PropSortable is the package's PropSortable in the language of msgs.
+func (msgs Messages) PropSortable() string { return msgs.text(textPropSortable) }
+
+// PropSelectable says "Selectable"
+// in the language the app shows under cx.
+func PropSelectable(cx *core.Scope) string { return textFor(cx, textPropSelectable) }
+
+// PropSelectable is the package's PropSelectable in the language of msgs.
+func (msgs Messages) PropSelectable() string { return msgs.text(textPropSelectable) }
+
+// PropMapTheme says "Map theme"
+// in the language the app shows under cx.
+func PropMapTheme(cx *core.Scope) string { return textFor(cx, textPropMapTheme) }
+
+// PropMapTheme is the package's PropMapTheme in the language of msgs.
+func (msgs Messages) PropMapTheme() string { return msgs.text(textPropMapTheme) }
+
+// PropZoom says "Zoom"
+// in the language the app shows under cx.
+func PropZoom(cx *core.Scope) string { return textFor(cx, textPropZoom) }
+
+// PropZoom is the package's PropZoom in the language of msgs.
+func (msgs Messages) PropZoom() string { return msgs.text(textPropZoom) }
+
+// PropOverlayKind says "Overlay kind"
+// in the language the app shows under cx.
+func PropOverlayKind(cx *core.Scope) string { return textFor(cx, textPropOverlayKind) }
+
+// PropOverlayKind is the package's PropOverlayKind in the language of msgs.
+func (msgs Messages) PropOverlayKind() string { return msgs.text(textPropOverlayKind) }
+
+// PropOverlaySide says "Side"
+// in the language the app shows under cx.
+func PropOverlaySide(cx *core.Scope) string { return textFor(cx, textPropOverlaySide) }
+
+// PropOverlaySide is the package's PropOverlaySide in the language of msgs.
+func (msgs Messages) PropOverlaySide() string { return msgs.text(textPropOverlaySide) }
+
+// PropOpen says "Open"
+// in the language the app shows under cx.
+func PropOpen(cx *core.Scope) string { return textFor(cx, textPropOpen) }
+
+// PropOpen is the package's PropOpen in the language of msgs.
+func (msgs Messages) PropOpen() string { return msgs.text(textPropOpen) }
+
+// PropChecked says "Checked"
+// in the language the app shows under cx.
+func PropChecked(cx *core.Scope) string { return textFor(cx, textPropChecked) }
+
+// PropChecked is the package's PropChecked in the language of msgs.
+func (msgs Messages) PropChecked() string { return msgs.text(textPropChecked) }
+
+// PropOptions says "Options"
+// in the language the app shows under cx.
+func PropOptions(cx *core.Scope) string { return textFor(cx, textPropOptions) }
+
+// PropOptions is the package's PropOptions in the language of msgs.
+func (msgs Messages) PropOptions() string { return msgs.text(textPropOptions) }
+
+// PropDisabled says "Disabled"
+// in the language the app shows under cx.
+func PropDisabled(cx *core.Scope) string { return textFor(cx, textPropDisabled) }
+
+// PropDisabled is the package's PropDisabled in the language of msgs.
+func (msgs Messages) PropDisabled() string { return msgs.text(textPropDisabled) }
+
+// PropTrigger says "Trigger"
+// in the language the app shows under cx.
+func PropTrigger(cx *core.Scope) string { return textFor(cx, textPropTrigger) }
+
+// PropTrigger is the package's PropTrigger in the language of msgs.
+func (msgs Messages) PropTrigger() string { return msgs.text(textPropTrigger) }
+
+// PropValue says "Value"
+// in the language the app shows under cx.
+func PropValue(cx *core.Scope) string { return textFor(cx, textPropValue) }
+
+// PropValue is the package's PropValue in the language of msgs.
+func (msgs Messages) PropValue() string { return msgs.text(textPropValue) }
