@@ -1,0 +1,61 @@
+version: 1
+reducedMotion: crossfade
+springs:
+  snap:
+    stiffness: 200
+    mass: 1
+    ratio: 1
+  reveal:
+    stiffness: 110
+    mass: 1
+    ratio: 1
+  bounce:
+    stiffness: 80
+    damping: 18
+    mass: 1
+  elastic:
+    stiffness: 320
+    damping: 16
+    mass: 1
+decays:
+  default:
+    deceleration: 0.998
+rubberBands:
+  default:
+    coefficient: 0.55
+    range: 200
+    velocityScale: 0.2
+timings:
+  fade:
+    durationMs: 180
+    bezier: [0.2, 0, 0, 1]
+  sheet:
+    durationMs: 280
+    bezier: [0.22, 1, 0.36, 1]
+gestures:
+  drawer:
+    touchSlop: 8
+    velocityWindowMs: 100
+    flingMinVelocity: 300
+    axisLock: y
+    arbitration: exclusive
+machines:
+  cartButton:
+    initial: idle
+    states: [idle, adding, added]
+    transitions:
+      - from: idle
+        event: tap
+        to: adding
+        physics: snap
+        reducedMotion: crossfade
+      - from: adding
+        event: confirm
+        to: added
+        physics: bounce
+        reducedMotion: crossfade
+      - from: added
+        event: reset
+        to: idle
+        physics: reveal
+        reducedMotion: crossfade

@@ -1,0 +1,45 @@
+variables:
+  brand:
+    light: "#d97706"
+    dark: "#f59e0b"
+  brand-soft:
+    light: "#fef3c7"
+    dark: "#451a03"
+  brand-ink:
+    light: "#78350f"
+    dark: "#fde68a"
+  surface:
+    light: "#ffffff"
+    dark: "#18181b"
+  surface-muted:
+    light: "#fafafa"
+    dark: "#09090b"
+  border-subtle:
+    light: "#e4e4e7"
+    dark: "#27272a"
+  ink:
+    light: "#18181b"
+    dark: "#fafafa"
+  ink-muted:
+    light: "#71717a"
+    dark: "#a1a1aa"
+  success:
+    light: "#059669"
+    dark: "#34d399"
+  danger:
+    light: "#e11d48"
+    dark: "#fb7185"
+  space:
+    xs: 4px
+    sm: 8px
+    md: 16px
+    lg: 24px
+    xl: 32px
+  radius:
+    sm: 8px
+    md: 12px
+    lg: 16px
+    xl: 24px
+    full: 9999px
+  font-sans: Inter, system-ui, sans-serif
+  font-mono: ui-monospace, SFMono-Regular, Menlo, monospace

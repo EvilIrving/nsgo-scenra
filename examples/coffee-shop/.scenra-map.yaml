@@ -1,0 +1,94 @@
+components:
+  menu-item:
+    nsgo:
+      symbol: MenuItemRow
+      file: ui/menu_item.go
+      props:
+        title: Title
+        detail: Detail
+        price: Price
+      variants:
+        sold-out: MenuItemRowSoldOut
+    swiftui:
+      symbol: MenuItemRow
+      file: Views/MenuItemRow.swift
+      props:
+        title: title
+        detail: detail
+        price: price
+      variants:
+        sold-out: ".soldOut()"
+    compose:
+      symbol: MenuItemRow
+      file: ui/components/MenuItemRow.kt
+      props:
+        title: title
+        detail: detail
+        price: price
+      variants:
+        sold-out: "soldOut = true"
+    web:
+      symbol: MenuItemRow
+      file: src/components/MenuItemRow.tsx
+      props:
+        title: title
+        detail: detail
+        price: price
+      variants:
+        sold-out: 'variant="sold-out"'
+variables:
+  brand:
+    nsgo: theme.Brand
+    swiftui: Color.brand
+    compose: AppTheme.colors.brand
+    web: "var(--brand)"
+  surface:
+    nsgo: theme.Surface
+    swiftui: Color.surface
+    compose: AppTheme.colors.surface
+    web: "var(--surface)"
+  ink:
+    nsgo: theme.Ink
+    swiftui: Color.ink
+    compose: AppTheme.colors.ink
+    web: "var(--ink)"
+screens:
+  menu:
+    nsgo:
+      symbol: MenuScreen
+      file: ui/menu.go
+    swiftui:
+      symbol: MenuView
+      file: Screens/MenuView.swift
+    compose:
+      symbol: MenuScreen
+      file: ui/screens/MenuScreen.kt
+    web:
+      symbol: MenuPage
+      file: src/pages/MenuPage.tsx
+  dashboard:
+    nsgo:
+      symbol: DashboardScreen
+      file: ui/dashboard.go
+    swiftui:
+      symbol: DashboardView
+      file: Screens/DashboardView.swift
+    compose:
+      symbol: DashboardScreen
+      file: ui/screens/DashboardScreen.kt
+    web:
+      symbol: DashboardPage
+      file: src/pages/DashboardPage.tsx
+  sign-in:
+    nsgo:
+      symbol: SignInScreen
+      file: ui/sign_in.go
+    swiftui:
+      symbol: SignInView
+      file: Screens/SignInView.swift
+    compose:
+      symbol: SignInScreen
+      file: ui/screens/SignInScreen.kt
+    web:
+      symbol: SignInPage
+      file: src/pages/SignInPage.tsx

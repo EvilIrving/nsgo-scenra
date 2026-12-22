@@ -1,0 +1,75 @@
+version: 1
+sections:
+  - name: Screens
+    x: 0
+    y: 0
+    w: 2316
+    h: 956
+    color: "#fef3c7"
+  - name: Components
+    x: 0
+    y: 1056
+    w: 1216
+    h: 292
+    color: "#f4f4f5"
+  - name: Flows
+    x: 0
+    y: 1448
+    w: 2176
+    h: 532
+    color: "#ecfeff"
+items:
+  - path: sign-in.scenra
+    x: 48
+    y: 64
+    w: 390
+    h: 844
+    section: Screens
+  - path: menu.scenra
+    x: 518
+    y: 64
+    w: 390
+    h: 844
+    section: Screens
+  - path: dashboard.scenra
+    x: 988
+    y: 64
+    w: 1280
+    h: 800
+    section: Screens
+  - path: components/menu-item.scenra
+    x: 48
+    y: 1120
+    w: 320
+    h: 180
+    section: Components
+  - path: components/section.scenra
+    x: 448
+    y: 1120
+    w: 320
+    h: 180
+    section: Components
+  - path: components/tab-bar.scenra
+    x: 848
+    y: 1120
+    w: 320
+    h: 180
+    section: Components
+  - path: flows/sign-in.scenra
+    x: 48
+    y: 1512
+    w: 640
+    h: 420
+    section: Flows
+  - path: flows/menu.scenra
+    x: 768
+    y: 1512
+    w: 640
+    h: 420
+    section: Flows
+  - path: flows/dashboard.scenra
+    x: 1488
+    y: 1512
+    w: 640
+    h: 420
+    section: Flows
