@@ -37,7 +37,10 @@ import (
 // besides its text: classes, which add to its own, glass, those replacing its
 // own, the modes it shows, a text's message key, the note the using file keeps on it, and the variants and states
 // of what it draws.
-var OverrideAttrs = []string{"class", "glass", "mask", "mode", "key", "src", "camera", "scene-camera", "spin", "lighting", "shading", "sky", "grid", "floor", "isolate", "hide", "params", "seed", "anim", "anim-time", "poster", "rendering", "slice", "slice-scale", "repeat", "tile-scale", "tap", "panel", "note", "variant", "state"}
+var OverrideAttrs = slices.Concat(
+	[]string{"class", "glass", "mask", "mode", "key", "src", "camera", "scene-camera", "spin", "lighting", "shading", "sky", "grid", "floor", "isolate", "hide", "params", "seed", "anim", "anim-time", "poster", "rendering", "slice", "slice-scale", "repeat", "tile-scale", "tap", "panel", "note", "variant", "state"},
+	primitiveAttrs,
+)
 
 // useAttrs are the attributes a use takes besides the common ones and
 // what it changes by names: the variants of its component it draws,
@@ -63,7 +66,7 @@ func ReservedNames() []string {
 	out := slices.Concat(commonAttrs, useAttrs)
 	for _, s := range Elements {
 		for _, a := range s.Attrs {
-			if !slices.Contains(out, a) && !slices.Contains(modelAttrs, a) {
+			if !slices.Contains(out, a) && !slices.Contains(modelAttrs, a) && !slices.Contains(primitiveAttrs, a) {
 				out = append(out, a)
 			}
 		}
@@ -186,6 +189,9 @@ func checkUseAttr(attr, value string) string {
 	default:
 		if slices.Contains(modelAttrs, attr) {
 			return checkModelAttr(attr, value)
+		}
+		if slices.Contains(primitiveAttrs, attr) {
+			return checkPrimitiveAttrValue(attr, value)
 		}
 	}
 	return ""
@@ -438,11 +444,21 @@ func (el *Element) override(o Override) {
 		return
 	}
 	switch {
+	case o.Attr == "variant" && IsControlKind(el.Kind):
+		if el.Attrs == nil {
+			el.Attrs = map[string]string{}
+		}
+		el.Attrs["variant"] = o.Value
+	case o.Attr == "mode" && el.Kind == "calendar":
+		if el.Attrs == nil {
+			el.Attrs = map[string]string{}
+		}
+		el.Attrs["mode"] = o.Value
 	case o.Attr == "variant" && el.Kind != "use":
 	case o.Attr != "":
 		el.setAttr(o.Attr, o.Attr, o.Value)
 	case el.Kind == "icon":
-		el.Text, _ = IconName(o.Value)
+		el.Text = normalizeIconAttr(o.Value)
 	case el.Kind != "box":
 		// A text set where the component is used shows instead of its
 		// message.
@@ -733,18 +749,38 @@ func overrideProblem(o Override, path []string, name string, els []Element, part
 			return fmt.Sprintf("sets the glass of %s, a %s, which only boxes take", path[0], el.Kind)
 		case o.Attr == "mask" && el.Kind != "box" && el.Kind != "image":
 			return fmt.Sprintf("sets the mask of %s, a %s, which only boxes and images take", path[0], el.Kind)
-		case o.Attr == "key" && el.Kind != "text":
-			return fmt.Sprintf("sets the key of %s, a %s, which only texts take", path[0], el.Kind)
-		case o.Attr == "src" && el.Kind != "image" && el.Kind != "video" && el.Kind != "model":
-			return fmt.Sprintf("sets the src of %s, a %s, which only images, videos and models take", path[0], el.Kind)
-		case o.Attr == "src" && el.Kind == "image" && namesVideo(o.Value):
-			return fmt.Sprintf("sets the src of %s, an image, to %s, a video; name a picture, or make %s a video", path[0], o.Value, path[0])
-		case o.Attr == "src" && el.Kind == "image" && namesModel(o.Value):
-			return fmt.Sprintf("sets the src of %s, an image, to %s, a 3D model; name a picture, or make %s a model", path[0], o.Value, path[0])
+		case o.Attr == "key" && el.Kind != "text" && el.Kind != "span" && !IsControlKind(el.Kind):
+			return fmt.Sprintf("sets the key of %s, a %s, which only texts, spans and controls take", path[0], el.Kind)
+		case o.Attr == "src" && el.Kind != "image" && el.Kind != "video" && el.Kind != "model" && el.Kind != "avatar" && el.Kind != "chart" && el.Kind != "table":
+			return fmt.Sprintf("sets the src of %s, a %s, which only images, videos, models, avatars, charts and tables take", path[0], el.Kind)
+		case o.Attr == "src" && (el.Kind == "image" || el.Kind == "avatar") && namesVideo(o.Value):
+			return fmt.Sprintf("sets the src of %s, %s %s, to %s, a video; name a picture, or make %s a video", path[0], kindArticle(el.Kind), el.Kind, o.Value, path[0])
+		case o.Attr == "src" && (el.Kind == "image" || el.Kind == "avatar") && namesModel(o.Value):
+			return fmt.Sprintf("sets the src of %s, %s %s, to %s, a 3D model; name a picture, or make %s a model", path[0], kindArticle(el.Kind), el.Kind, o.Value, path[0])
 		case o.Attr == "src" && el.Kind == "model" && !namesModel(o.Value):
 			return fmt.Sprintf("sets the src of %s, a model, to %s, which is no file ending in %s", path[0], o.Value, strings.Join(ModelExts, ", "))
-		case slices.Contains(modelAttrs, o.Attr) && el.Kind != "model":
+		case o.Attr == "grid" && el.Kind != "model" && el.Kind != "chart":
+			return fmt.Sprintf("sets the grid of %s, a %s, which only models and charts take", path[0], el.Kind)
+		case o.Attr != "grid" && slices.Contains(modelAttrs, o.Attr) && el.Kind != "model":
 			return fmt.Sprintf("sets the %s of %s, a %s, which only models take", o.Attr, path[0], el.Kind)
+		case o.Attr == "mode" && el.Kind == "calendar":
+			if err := checkEnum("calendar mode", o.Value, CalendarModes); err != nil {
+				return err.Error()
+			}
+		case slices.Contains(primitiveAttrs, o.Attr):
+			spec, _ := Spec(el.Kind)
+			if !slices.Contains(spec.Attrs, o.Attr) {
+				return fmt.Sprintf("sets the %s of %s, a %s, which takes no %s", o.Attr, path[0], el.Kind, o.Attr)
+			}
+			updated := el
+			updated.Attrs = maps.Clone(el.Attrs)
+			if updated.Attrs == nil {
+				updated.Attrs = map[string]string{}
+			}
+			updated.Attrs[o.Attr] = o.Value
+			if msg := checkElement(updated); msg != "" {
+				return msg
+			}
 		case o.Attr == "anim" && el.Kind == "model" && !namesCutscene(o.Value):
 			return fmt.Sprintf("sets the anim of %s, a model, to %s, which is no file ending in %s", path[0], o.Value, strings.Join(CutsceneExts, ", "))
 		case o.Attr == "src" && el.Kind == "video" && !namesVideo(o.Value):
@@ -761,8 +797,12 @@ func overrideProblem(o Override, path []string, name string, els []Element, part
 			return fmt.Sprintf("sets the repeat of %s, a %s, which only images take", path[0], el.Kind)
 		case o.Attr == "tile-scale" && el.Kind != "image":
 			return fmt.Sprintf("sets the tile-scale of %s, a %s, which only images take", path[0], el.Kind)
-		case o.Attr == "variant" && el.Kind != "use":
+		case o.Attr == "variant" && el.Kind != "use" && !IsControlKind(el.Kind):
 			return fmt.Sprintf("picks variants of %s, a %s of %s, not a use", path[0], el.Kind, PartPath(name, parts))
+		case o.Attr == "variant" && IsControlKind(el.Kind):
+			if !ValidID(o.Value) {
+				return fmt.Sprintf("variant %q is not an ID of letters, digits, _, - or .", o.Value)
+			}
 		case o.Attr == "variant":
 			if part, ok := parts(el.Text); ok {
 				if msg := variantProblem(o.Value, part); msg != "" {
@@ -774,8 +814,8 @@ func overrideProblem(o Override, path []string, name string, els []Element, part
 				return msg[0]
 			}
 		case o.Attr != "":
-		case el.Kind == "box":
-			return fmt.Sprintf("sets the text of %s, a box, which has none; change its class instead", path[0])
+		case IsContainerKind(el.Kind):
+			return fmt.Sprintf("sets the text of %s, a %s, which has none; change its class instead", path[0], el.Kind)
 		case el.Kind == "use":
 			if _, ok := parts(o.Value); !ok {
 				return fmt.Sprintf("swaps %s for %s, which is neither %s nor a design", path[0], o.Value, ComponentPath(o.Value))
@@ -862,4 +902,13 @@ func VariantHints(use Element, part Part) []string {
 		out = append(out, fmt.Sprintf("use %s: %s is variant %s; write variant=%s instead", use.Text, strings.Join(keys, " "), v.ID, v.ID))
 	}
 	return out
+}
+
+func kindArticle(kind string) string {
+	switch kind {
+	case "image", "avatar", "overlay", "input":
+		return "an"
+	default:
+		return "a"
+	}
 }

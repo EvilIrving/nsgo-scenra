@@ -120,6 +120,8 @@ func ValidKey(key string) bool {
 
 // Keys are the message keys els name, and those uses give the elements
 // of their components, each once, in the order they are first written.
+// Control elements (IsControlKind) are skipped because their key=
+// commonly binds state or identity rather than naming a mandatory message.
 func Keys(els []Element) []string {
 	var out []string
 	add := func(key string) {
@@ -130,7 +132,9 @@ func Keys(els []Element) []string {
 	var walk func(els []Element)
 	walk = func(els []Element) {
 		for _, el := range els {
-			add(el.Attr("key"))
+			if !IsControlKind(el.Kind) {
+				add(el.Attr("key"))
+			}
 			if el.Kind == "use" {
 				for _, k := range overrideKeys(el.Attrs) {
 					if strings.HasSuffix(k, ".key") {

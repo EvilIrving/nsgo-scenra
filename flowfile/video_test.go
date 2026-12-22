@@ -78,7 +78,7 @@ func TestUsesChangeTheClipsAndPostersOfVideos(t *testing.T) {
 		"clip.src":     "",
 		"clip.poster":  "",
 		"pic.poster":   "sets the poster of pic, a image, which only videos take",
-		"label.src":    "sets the src of label, a text, which only images, videos and models take",
+		"label.src":    "sets the src of label, a text, which only images, videos, models, avatars, charts and tables take",
 		"label.poster": "sets the poster of label, a text, which only videos take",
 	} {
 		value := "assets/b.png"

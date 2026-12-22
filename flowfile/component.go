@@ -7,15 +7,24 @@ import (
 	"strings"
 )
 
-// ComponentsDir is the folder of a project's components, at its top and
-// without folders of its own: the component tab-bar is
-// components/tab-bar.scenra.
+// ComponentsDir is the folder of a project's components, at its top,
+// supporting both flat files (components/tab-bar.scenra) and nested
+// subfolders (components/buttons/primary.scenra).
 const ComponentsDir = "components"
 
-// ValidComponentName reports whether name can name a component: an ID,
-// the name of a file of the components folder without .scenra.
+// ValidComponentName reports whether name can name a component: one or
+// more valid ID segments separated by "/", relative to the components
+// folder without .scenra, rejecting traversal, empty, or hidden segments.
 func ValidComponentName(name string) bool {
-	return ValidID(name) && name != "." && name != ".."
+	if name == "" || strings.HasPrefix(name, "/") || strings.HasSuffix(name, "/") || strings.Contains(name, `\`) {
+		return false
+	}
+	for _, seg := range strings.Split(name, "/") {
+		if seg == "" || seg == "." || seg == ".." || strings.HasPrefix(seg, ".") || !ValidID(seg) {
+			return false
+		}
+	}
+	return true
 }
 
 // ComponentPath is the path of the component named name, relative to the
@@ -23,9 +32,12 @@ func ValidComponentName(name string) bool {
 func ComponentPath(name string) string { return ComponentsDir + "/" + name + ".scenra" }
 
 // ComponentName is the name of the component at the path, relative to
-// the project's folder with slashes, when the path is a file of the
+// the project's folder with slashes, when the path is a file under the
 // components folder.
 func ComponentName(p string) (string, bool) {
+	if strings.HasPrefix(p, "/") || strings.Contains(p, `\`) || strings.Contains(p, "//") || slices.Contains(strings.Split(p, "/"), "..") {
+		return "", false
+	}
 	rest, ok := strings.CutPrefix(path.Clean(p), ComponentsDir+"/")
 	name, scenra := strings.CutSuffix(rest, ".scenra")
 	if !ok || !scenra || !ValidComponentName(name) {

@@ -14,10 +14,13 @@ const AssetsDir = "assets"
 
 // AssetExts are the extensions of the pictures an image may show from
 // the assets folder.
-var AssetExts = []string{".png", ".jpg", ".jpeg", ".gif", ".webp"}
+var AssetExts = []string{".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg"}
 
 // VideoExts are the extensions of the clips a video may play from the assets folder: the MPEG-4 and QuickTime files the players NSGo drives on macOS, Windows and Linux all open, unlike WebM, which AVFoundation does not.
 var VideoExts = []string{".mp4", ".mov", ".m4v"}
+
+// DataExts are the extensions of the data files a chart or table may read from the assets folder.
+var DataExts = []string{".csv", ".tsv", ".json"}
 
 // FontsDir is the folder of a project's custom font files, under
 // AssetsDir, which the editor and Still register for designs to use.
@@ -44,6 +47,13 @@ func IsAsset(p string) bool {
 	return strings.HasPrefix(p, AssetsDir+"/") && slices.Contains(AssetExts, strings.ToLower(path.Ext(p)))
 }
 
+// IsSVGAsset reports whether the file at p, relative to the project's
+// folder with slashes, is an SVG picture of the assets folder.
+func IsSVGAsset(p string) bool {
+	p = path.Clean(p)
+	return strings.HasPrefix(p, AssetsDir+"/") && strings.ToLower(path.Ext(p)) == ".svg"
+}
+
 // IsVideo reports whether the file at p, relative to the project's folder with slashes, is a clip of the assets folder.
 func IsVideo(p string) bool {
 	p = path.Clean(p)
@@ -55,6 +65,17 @@ func namesVideo(src string) bool {
 	return slices.Contains(VideoExts, strings.ToLower(path.Ext(src)))
 }
 
+// IsData reports whether the file at p, relative to the project's folder with slashes, is a data file of the assets folder.
+func IsData(p string) bool {
+	p = path.Clean(p)
+	return strings.HasPrefix(p, AssetsDir+"/") && slices.Contains(DataExts, strings.ToLower(path.Ext(p)))
+}
+
+// namesData reports whether src ends in a data file's extension, which tells the data source a use gives a chart or table from the picture it gives an image or avatar.
+func namesData(src string) bool {
+	return slices.Contains(DataExts, strings.ToLower(path.Ext(src)))
+}
+
 // IsFont reports whether the file at p, relative to the project's
 // folder with slashes, is a font file of the assets/fonts folder.
 func IsFont(p string) bool {
@@ -62,18 +83,37 @@ func IsFont(p string) bool {
 	return strings.HasPrefix(p, FontsDir+"/") && slices.Contains(FontExts, strings.ToLower(path.Ext(p)))
 }
 
-// Images are the srcs of els' images and the posters of their videos, and of those uses change, each once, in the order they are first written. A use's src ending as a video's or a model's file does is one, which Videos or Models lists.
+// Images are the srcs of els' images and avatars and the posters of their videos, and of those uses change, each once, in the order they are first written. A use's src ending as a video's, a model's or a data file's does is one, which Videos, Models or DataFiles lists.
 func Images(els []Element) []string {
 	return sources(els, func(el Element) []string {
 		switch el.Kind {
-		case "image":
+		case "image", "avatar":
 			return []string{el.Attr("src")}
 		case "video":
 			return []string{el.Attr("poster")}
 		}
 		return nil
 	}, func(attr, value string) bool {
-		return attr == "poster" || attr == "src" && !namesVideo(value) && !namesModel(value)
+		return attr == "poster" || attr == "src" && !namesVideo(value) && !namesModel(value) && !namesData(value)
+	})
+}
+
+// DataFiles are the srcs of els' charts and tables under assets/, and of those uses change, each once, in the order they are first written.
+func DataFiles(els []Element) []string {
+	return sources(els, func(el Element) []string {
+		switch el.Kind {
+		case "chart", "table":
+			if p, ok := AssetPath(el.Attr("src")); ok && strings.HasPrefix(p, AssetsDir+"/") {
+				return []string{p}
+			}
+		}
+		return nil
+	}, func(attr, value string) bool {
+		if attr != "src" || !namesData(value) {
+			return false
+		}
+		p, ok := AssetPath(value)
+		return ok && strings.HasPrefix(p, AssetsDir+"/")
 	})
 }
 

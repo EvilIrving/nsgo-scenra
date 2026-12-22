@@ -117,7 +117,7 @@ func TestVariableProblems(t *testing.T) {
 		{"variables:\n  a: calc(1px + 1%)\n", "one unit"},
 		{"modes:\n  brand: [a, b]\nvariables:\n  x:\n    a: 1px\n", "no value in"},
 		{"modes:\n  brand: [a, b]\nvariables:\n  x:\n    a: 1px\n    b: red-500\n", "keep a variable one kind"},
-		{"variables:\n  x:\n    light: 1px\n    dark: 2px\n", "only colors change"},
+		{"variables:\n  x:\n    light: 1px\n    dark: red-500\n", "keep a variable one kind"},
 		{"variables:\n  x: color-mix(in hsv, white, black)\n", "cannot mix"},
 		{"variables:\n  x: oklch(0.5 0.1)\n", "three channels"},
 	} {
@@ -129,6 +129,13 @@ func TestVariableProblems(t *testing.T) {
 		if p := strings.Join(v.Problems(nil), "\n"); !strings.Contains(p, c.want) {
 			t.Errorf("%q: problems %q, want %q", c.src, p, c.want)
 		}
+	}
+	v, err := ParseVariables([]byte("variables:\n  x:\n    light: 1px\n    dark: 2px\n"))
+	if err != nil {
+		t.Fatalf("light/dark dimension override failed to parse: %v", err)
+	}
+	if p := v.Problems(nil); len(p) > 0 {
+		t.Fatalf("light/dark dimension override reported problems: %v", p)
 	}
 }
 

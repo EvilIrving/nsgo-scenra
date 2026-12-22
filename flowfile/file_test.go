@@ -194,11 +194,14 @@ func TestComponents(t *testing.T) {
 	if got := Uses(f.Screens[0].UI); !slices.Equal(got, []string{"nav-item"}) {
 		t.Fatalf("uses %v", got)
 	}
-	// Components keep no folders of their own.
-	if _, err := Parse("component\nuse nav/item\n"); err == nil {
-		t.Fatal("a use names a component in a folder")
+	// Components may live in nested folders, while traversal stays rejected.
+	if _, err := Parse("component\nuse nav/item\n"); err != nil {
+		t.Fatalf("nested component use rejected: %v", err)
 	}
-	for p, want := range map[string]string{"components/tab-bar.scenra": "tab-bar", "components/nav/item.scenra": "", "tab-bar.scenra": "", "components/x.txt": ""} {
+	if _, err := Parse("component\nuse ../item\n"); err == nil {
+		t.Fatal("a use escaped components with ..")
+	}
+	for p, want := range map[string]string{"components/tab-bar.scenra": "tab-bar", "components/nav/item.scenra": "nav/item", "components/../item.scenra": "", "tab-bar.scenra": "", "components/x.txt": ""} {
 		if got, ok := ComponentName(p); got != want || ok != (want != "") {
 			t.Errorf("%s names %q %v", p, got, ok)
 		}
@@ -265,7 +268,12 @@ func TestTaps(t *testing.T) {
 	if got := FormatUI(p.Screens[0].UI[:1]); got != "box class=\"p-2\" tap=\"open order-detail\"\n  text \"x\" tap=\"close\"\nend\n" {
 		t.Fatalf("formatted as\n%s", got)
 	}
-	for _, src := range []string{"box tap=jump\nend\n", "box tap=open\nend\n", "box tap=\"open ../x\"\nend\n", "box tap=\"open orders/detail\"\nend\n", "box tap=\"close ../x\"\nend\n", "box tap=\"close #\"\nend\n",
+	if els, err := ParseUI("box tap=\"open orders/detail\"\nend\n"); err != nil {
+		t.Errorf("nested open rejected: %v", err)
+	} else if got, ok := els[0].Tap(); !ok || got != (Tap{TapOpen, "orders/detail"}) {
+		t.Errorf("nested open parsed as %+v, %v", got, ok)
+	}
+	for _, src := range []string{"box tap=jump\nend\n", "box tap=open\nend\n", "box tap=\"open ../x\"\nend\n", "box tap=\"open orders/../detail\"\nend\n", "box tap=\"close ../x\"\nend\n", "box tap=\"close #\"\nend\n",
 		"box tap=\"tab a b\"\nend\n", "box panel=\"a b\"\nend\n", "box tap=\"open #\"\nend\n", "box tap=\"open a#b c\"\nend\n", "box tap=\"open a#b#c\"\nend\n"} {
 		if _, err := ParseUI(src); err == nil {
 			t.Errorf("%q parsed", src)

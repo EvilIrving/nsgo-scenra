@@ -59,12 +59,12 @@ func ParseTap(s string) (Tap, error) {
 	case TapClose:
 		file, id, hash := strings.Cut(t.Target, "#")
 		if t.Target != "" && t.Target != Window && (file == "" && !hash || file != "" && !ValidDesignName(file) || hash && !ValidID(id)) {
-			return Tap{}, fmt.Errorf("tap %q names no design; close the one tapped with close, the outermost it shows in with close window, or one it shows in by its file name without .scenra, such as close settings or close settings#general", s)
+			return Tap{}, fmt.Errorf("tap %q names no design; close the one tapped with close, the outermost it shows in with close window, or one it shows in by its relative path without .scenra, such as close settings or close settings#general", s)
 		}
 	case TapOpen:
 		file, id, hash := strings.Cut(t.Target, "#")
 		if file == "" && !hash || file != "" && !ValidDesignName(file) || hash && !ValidID(id) {
-			return Tap{}, fmt.Errorf("tap %q names no design; open one by its file name without .scenra, such as menu or order-detail, and #<id> for one of several in a file, such as auth#sign-up or #sign-up in the same file", s)
+			return Tap{}, fmt.Errorf("tap %q names no design; open one by its relative path without .scenra, such as menu or auth/login, and #<id> for one of several in a file, such as auth#sign-up or #sign-up in the same file", s)
 		}
 	case TapTab:
 		if !ValidID(t.Target) {
@@ -83,10 +83,18 @@ func (el Element) Tap() (Tap, bool) {
 }
 
 // ValidDesignName reports whether name can name a design of the project:
-// the name of a file at the top of its folder, without .scenra, as the
-// project keeps no folders of designs.
+// a relative path of one or more segments without .scenra, rejecting
+// absolute paths, path traversal, empty segments, and hidden segments.
 func ValidDesignName(name string) bool {
-	return strings.TrimSpace(name) != "" && !strings.ContainsAny(name, `/\#`) && !strings.HasPrefix(name, ".") && !strings.HasSuffix(name, ".scenra")
+	if strings.TrimSpace(name) == "" || strings.ContainsAny(name, `\#`) || strings.HasPrefix(name, "/") || strings.HasSuffix(name, "/") || strings.HasSuffix(name, ".scenra") {
+		return false
+	}
+	for _, seg := range strings.Split(name, "/") {
+		if strings.TrimSpace(seg) == "" || seg == "." || seg == ".." || strings.HasPrefix(seg, ".") {
+			return false
+		}
+	}
+	return true
 }
 
 // DesignPath is the path of the design named name, relative to the

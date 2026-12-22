@@ -14,11 +14,45 @@ import (
 // Devices a design may be drawn on; an empty device is a phone.
 var Devices = []string{"phone", "tablet", "desktop"}
 
-// MinSize and MaxSize bound a design's width and height in points.
+// MinSize, MinComponentSize and MaxSize bound a design's or component's
+// width and height in points.
 const (
-	MinSize = 100
-	MaxSize = 4000
+	MinSize          = 100
+	MinComponentSize = 16
+	MaxSize          = 4000
 )
+
+func minScreenSize(kind Kind) int {
+	if kind == Component {
+		return MinComponentSize
+	}
+	return MinSize
+}
+
+func parseScreenSize(kind Kind, attr, value string) (int, string) {
+	minSize := minScreenSize(kind)
+	n, err := strconv.Atoi(value)
+	if err != nil || n < minSize || n > MaxSize {
+		return 0, fmt.Sprintf("%s=%q is not a size; use whole points from %d to %d", attr, value, minSize, MaxSize)
+	}
+	return n, ""
+}
+
+var neutralTailwindHues = map[string]bool{
+	"slate": true, "gray": true, "zinc": true, "neutral": true, "stone": true,
+	"mauve": true, "olive": true, "mist": true, "taupe": true,
+}
+
+// LookupTailwindColor resolves a Tailwind v4 palette name (such as "blue-500",
+// "white", "black" or "transparent") from the generated palette table.
+func LookupTailwindColor(name string) (Color, bool) {
+	return namedColor(name)
+}
+
+// IsNeutralTailwindHue reports whether hue is one of Tailwind's neutral gray families.
+func IsNeutralTailwindHue(hue string) bool {
+	return neutralTailwindHues[hue]
+}
 
 // DeviceSize is the size in points a design of device is drawn at
 // unless its file sets width or height.
@@ -196,11 +230,11 @@ func (f File) Screen(id string) (int, bool) {
 func (f File) Several() bool { return len(f.Screens) > 1 || len(f.Flows) > 1 }
 
 // Element is a piece of a design: a box holding others, a
-// text, an icon, an image, a video, a 3D model or an SVG drawing, its look given by Tailwind
+// text, a rich paragraph of inline spans, an icon, an image, a video, a 3D model or an SVG drawing, its look given by Tailwind
 // CSS classes.
 type Element struct {
 	Kind string
-	// Text is a text's content, an icon's name, an image's, a video's or a model's description or an SVG's document.
+	// Text is a text's or span's content, an icon's name, an image's, a video's or a model's description or an SVG's document.
 	Text     string
 	Attrs    map[string]string
 	Children []Element
@@ -224,8 +258,10 @@ type ElementSpec struct {
 // primitives that classes shape into anything, rather than ready-made
 // controls whose look cannot change.
 var Elements = []ElementSpec{
-	{Kind: "box", Holds: true, Attrs: []string{"glass", "mask", "outlet"}, Doc: "a rectangle laying out what it holds, a column unless its class has flex-row: with classes, any bar, panel, card, button, field, pill, circle or line; glass= draws Liquid Glass (regular, clear or none, with optional interactive); mask= clips it by linear progress (bottom/top/left/right <0-100>%) or radial clock sweep (sweep-cw/sweep-ccw <0-100>%|<0-360>deg [from <0-360>deg], or none); outlet= names it a place designs of other files fill, what it holds showing until one does"},
+	{Kind: "box", Holds: true, Attrs: []string{"glass", "mask", "outlet", "sticky"}, Doc: "a rectangle laying out what it holds, a column unless its class has flex-row: with classes, any bar, panel, card, button, field, pill, circle or line; glass= draws Liquid Glass (regular, clear or none, with optional interactive); mask= clips it by linear progress (bottom/top/left/right <0-100>%) or radial clock sweep (sweep-cw/sweep-ccw <0-100>%|<0-360>deg [from <0-360>deg], or none); outlet= names it a place designs of other files fill, what it holds showing until one does; sticky= (true or false) pins it inside a scroll container"},
 	{Kind: "text", Attrs: []string{"key"}, Doc: "its text, which wraps; size, weight and color it with classes; key= names its message in the catalogs of the locales folder, which shows in the editor's language in place of the text"},
+	{Kind: "rich", Holds: true, Doc: "a paragraph holding inline span lines, which wrap together with the block's text classes"},
+	{Kind: "span", Attrs: []string{"key"}, Doc: "inside a rich block, an inline run of text styled with classes; key= names its message in the catalogs of the locales folder, which shows in the editor's language in place of the text"},
 	{Kind: "icon", Doc: "the Lucide icon its text names, as high as its font size: size it with size-* and color it with text-*"},
 	{Kind: "image", Attrs: []string{"src", "rendering", "slice", "slice-scale", "repeat", "tile-scale", "mask"}, Doc: "a picture its text describes: the one src names, a file of the assets folder such as assets/latte.jpg or a URL, or a placeholder; rendering=pixelated scales it with nearest-neighbor sampling for pixel art; slice= sets 1, 2 or 4 pixel insets for 9-slice scaling, scaled by optional slice-scale= (default 1); repeat= tiles it across its bounds (both, x or y), scaled by optional tile-scale= (default 1); mask= clips it by linear progress (bottom/top/left/right <0-100>%) or radial clock sweep (sweep-cw/sweep-ccw <0-100>%|<0-360>deg [from <0-360>deg], or none); size and fit it with classes (such as object-cover, object-contain, object-fill, object-none, object-scale-down and object-*)"},
 	{Kind: "video", Attrs: []string{"src", "poster"}, Doc: "a clip its text describes, such as a 3D model's turntable: the one src names, a file of the assets folder ending in .mp4, .mov or .m4v such as assets/turntable.mp4, which the editor plays muted and repeating, or a placeholder; poster= names the picture still drawings show in its place, as an image's src does; size and fit it with classes as an image (such as object-cover, object-contain and object-*)"},
@@ -234,6 +270,21 @@ var Elements = []ElementSpec{
 	{Kind: "use", Doc: "the component its text names, a file of the components folder, or else the design, at the top or in the views folder, its classes added to the component's element when it has one at its top, which win over its own, or else drawn as a box with its classes holding them; fill lines right after it, up to its end, fill the component's slots"},
 	{Kind: "slot", Holds: true, Attrs: []string{"glass"}, Doc: "in a component, a box holding what a use's fill of the name its text gives holds, the default slot without one, or else what the slot holds"},
 	{Kind: "fill", Holds: true, Doc: "inside a use, what the slot of its component the text names draws, the default slot without one"},
+	{Kind: "scroll", Holds: true, Attrs: []string{"axis", "snap", "scrollbar", "sticky"}, Doc: "a scrolling container laying out what it holds: axis= (y, x or both), snap= (none, page, start or center), scrollbar= (auto, always or hidden) and sticky= (true or false)"},
+	{Kind: "chart", Attrs: []string{"type", "src", "data", "x", "y", "series", "legend", "grid", "axes", "tooltip", "smooth", "inner", "colors"}, Doc: "a data chart: type= (line, area, bar, stacked, grouped, hbar, pie, donut, scatter, heatmap, radar, sankey, treemap or sparkline), src= (data file under assets/), data= (inline CSV or JSON), x=, y=, series=, legend= (true, false, top, bottom, left, right or none), grid=, axes=, tooltip=, smooth= (true or false), inner= (0 to 1 or 0% to 100%) and colors="},
+	{Kind: "table", Attrs: []string{"columns", "rows", "src", "striped", "sortable", "selectable", "pinLeft", "pinRight"}, Doc: "a data table: columns=, rows= (inline CSV or JSON), src= (data file under assets/), striped=, sortable= (true or false), selectable= (none, row, multi or cell), pinLeft= and pinRight= (column counts)"},
+	{Kind: "calendar", Attrs: []string{"selected", "months", "weekStart"}, Doc: "a date picker or month calendar: mode= (single, range or month), selected= (YYYY-MM-DD, YYYY-MM or range), months= (1 to 12) and weekStart= (mon or sun)"},
+	{Kind: "map", Attrs: []string{"center", "zoom", "pins", "route", "theme"}, Doc: "a map view: center= (lat,lng), zoom= (0 to 22), pins=, route= and theme= (light, dark or muted)"},
+	{Kind: "overlay", Holds: true, Attrs: []string{"kind", "open", "side", "trigger"}, Doc: "a floating layer holding what it presents: kind= (sheet, dialog, popover, drawer or toast), open= (true or false), side= (bottom, left, right, top or center) and trigger= (element name or ID)"},
+	{Kind: "switch", Attrs: []string{"key", "label", "checked", "disabled", "variant"}, Doc: "a toggle switch control: key=, label=, checked= (true or false), disabled= (true or false) and variant="},
+	{Kind: "slider", Attrs: []string{"key", "value", "label", "min", "max", "step", "disabled", "variant"}, Doc: "a range slider control: key=, value=, label=, min=, max=, step=, disabled= (true or false) and variant="},
+	{Kind: "input", Attrs: []string{"key", "value", "label", "placeholder", "disabled", "variant", "multiline"}, Doc: "a text input control: key=, value=, label=, placeholder=, disabled= (true or false), variant= and multiline= (true or false)"},
+	{Kind: "select", Attrs: []string{"key", "value", "label", "placeholder", "options", "disabled", "variant"}, Doc: "a dropdown select control: key=, value=, label=, placeholder=, options=, disabled= (true or false) and variant="},
+	{Kind: "checkbox", Attrs: []string{"key", "label", "checked", "disabled", "variant"}, Doc: "a checkbox control: key=, label=, checked= (true or false), disabled= (true or false) and variant="},
+	{Kind: "radio", Attrs: []string{"key", "value", "label", "options", "disabled", "variant"}, Doc: "a radio group control: key=, value=, label=, options=, disabled= (true or false) and variant="},
+	{Kind: "segmented", Attrs: []string{"key", "value", "label", "options", "disabled", "variant"}, Doc: "a segmented control: key=, value=, label=, options=, disabled= (true or false) and variant="},
+	{Kind: "progress", Attrs: []string{"key", "value", "label", "min", "max", "ring", "variant"}, Doc: "a progress bar or ring: key=, value=, label=, min=, max=, ring= (true or false) and variant="},
+	{Kind: "avatar", Attrs: []string{"key", "src", "label", "variant"}, Doc: "a user avatar: key=, src= (picture path or URL), label= (name or initials) and variant="},
 }
 
 // fillAttrs are the only attributes a fill takes: it is drawn as what it
@@ -249,7 +300,19 @@ var commonAttrs = []string{"name", "class", "mode", "tap", "panel", "note"}
 
 // attrOrder is the order Format writes attributes in.
 // What a use changes in its component goes before the note.
-var attrOrder = []string{"name", "key", "variant", "state", "src", "camera", "scene-camera", "spin", "lighting", "shading", "sky", "grid", "floor", "isolate", "hide", "params", "seed", "anim", "anim-time", "poster", "rendering", "slice", "slice-scale", "repeat", "tile-scale", "class", "glass", "mask", "mode", "tap", "panel", "outlet", "note"}
+var attrOrder = []string{
+	"name", "key", "variant", "state", "src",
+	"camera", "scene-camera", "spin", "lighting", "shading", "sky", "grid", "floor", "isolate", "hide", "params", "seed", "anim", "anim-time",
+	"poster", "rendering", "slice", "slice-scale", "repeat", "tile-scale",
+	"type", "kind", "label", "placeholder", "value", "options", "min", "max", "step", "checked", "disabled", "multiline", "ring",
+	"axis", "snap", "scrollbar", "sticky",
+	"open", "side", "trigger",
+	"data", "x", "y", "series", "legend", "axes", "tooltip", "smooth", "inner", "colors",
+	"columns", "rows", "striped", "sortable", "selectable", "pinLeft", "pinRight",
+	"selected", "months", "weekStart",
+	"center", "zoom", "pins", "route", "theme",
+	"class", "glass", "mask", "mode", "tap", "panel", "outlet", "note",
+}
 
 // Spec returns the spec of the element kind.
 func Spec(kind string) (ElementSpec, bool) {
@@ -309,9 +372,16 @@ func (r *uiReader) line(toks []token) string {
 		return fmt.Sprintf("unknown element %q; use one of %s", head.text, kinds())
 	}
 	inUse := len(r.open) > 0 && r.open[len(r.open)-1].Kind == "use"
+	inRich := len(r.open) > 0 && r.open[len(r.open)-1].Kind == "rich"
 	switch {
 	case spec.Kind == "slot" && r.design:
 		return "a design has no slots; put slots in a component, which uses fill"
+	case spec.Kind != "span" && inRich:
+		return fmt.Sprintf("a rich block holds only span lines; end rich before %s", spec.Kind)
+	case spec.Kind != "fill" && inUse:
+		return fmt.Sprintf("a use holds only fill lines; end the use before %s", spec.Kind)
+	case spec.Kind == "span" && !inRich:
+		return "span is only allowed inside a rich block"
 	case spec.Kind == "fill" && !inUse:
 		// A fill opens the use it follows.
 		level := r.level()
@@ -322,8 +392,6 @@ func (r *uiReader) line(toks []token) string {
 		use := (*level)[n-1]
 		*level = (*level)[:n-1]
 		r.open = append(r.open, use)
-	case spec.Kind != "fill" && inUse:
-		return fmt.Sprintf("a use holds only fill lines; end the use before %s", spec.Kind)
 	}
 	el := Element{Kind: spec.Kind}
 	for _, t := range toks[1:] {
@@ -359,7 +427,7 @@ func (r *uiReader) line(toks []token) string {
 		return msg
 	}
 	if el.Kind == "icon" {
-		el.Text, _ = IconName(el.Text)
+		el.Text = normalizeIconAttr(el.Text)
 	}
 	if mask, ok := el.Attrs["mask"]; ok {
 		if m, err := ParseMask(mask); err == nil {
@@ -448,16 +516,26 @@ func checkElement(el Element) string {
 	if panel, ok := el.Attrs["panel"]; ok && !ValidID(panel) {
 		return fmt.Sprintf("panel %q is not a name of letters, digits, _, - or .", panel)
 	}
-	if mode, ok := el.Attrs["mode"]; ok {
-		if msg := checkMode(mode); msg != "" {
-			return msg
+	if el.Kind != "calendar" {
+		if mode, ok := el.Attrs["mode"]; ok {
+			if msg := checkMode(mode); msg != "" {
+				return msg
+			}
 		}
+	}
+	if msg := checkPrimitiveElement(el); msg != "" {
+		return msg
 	}
 	switch el.Kind {
 	case "icon":
-		if _, ok := IconName(el.Text); !ok {
-			msg := fmt.Sprintf("unknown icon %q; use a Lucide icon's name", el.Text)
-			if similar := similarIcons(el.Text, 12); len(similar) > 0 {
+		if !IsValidIconAttr(el.Text) {
+			pack, name := NormalizeIconName(el.Text)
+			hint := el.Text
+			if pack == "lucide" && name != "" {
+				hint = name
+			}
+			msg := fmt.Sprintf("unknown icon %q; use a Lucide icon's name or a pack icon such as custom:name, sf:name or mat:name", el.Text)
+			if similar := similarIcons(hint, 12); len(similar) > 0 {
 				msg += " such as " + strings.Join(similar, ", ")
 			}
 			return msg + ", or draw it with svg"
@@ -468,7 +546,11 @@ func checkElement(el Element) string {
 		}
 	case "use":
 		if !ValidComponentName(el.Text) {
-			return fmt.Sprintf("%q names no component; use the name of a file of %s/ without .scenra, such as tab-bar", el.Text, ComponentsDir)
+			return fmt.Sprintf("%q names no component; use the path of a file under %s/ without .scenra, such as tab-bar or buttons/primary", el.Text, ComponentsDir)
+		}
+	case "rich":
+		if el.Text != "" {
+			return "rich takes no text of its own; put text in span lines inside it"
 		}
 	case "slot", "fill":
 		if el.Text != "" && (!ValidID(el.Text) || strings.Contains(el.Text, ".")) {
@@ -738,9 +820,9 @@ func (f *File) header(toks []token, first bool) string {
 		case f.Kind == Component && key == "backdrop":
 			s.Backdrop = strings.TrimSpace(value)
 		case f.Kind != Chart && (key == "width" || key == "height"):
-			n, err := strconv.Atoi(value)
-			if err != nil || n < MinSize || n > MaxSize {
-				return fmt.Sprintf("%s=%q is not a size; use whole points from %d to %d", key, value, MinSize, MaxSize)
+			n, msg := parseScreenSize(f.Kind, key, value)
+			if msg != "" {
+				return msg
 			}
 			if key == "width" {
 				s.Width = n

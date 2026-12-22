@@ -528,9 +528,10 @@ func (v *Variables) ModeSets() [][]string {
 }
 
 // Problems are what is wrong with the variables in any modes they show
-// in: values that do not work out, those of different kinds in
-// different modes and those other than colors that change between
-// light and dark, as only colors follow the appearance.
+// in: values that do not work out and those of different kinds in
+// different modes. Colors, lengths, numbers, radii, opacities, shadows,
+// and strings may all override across light, dark, and custom modes as
+// long as each variable keeps one ValueKind.
 func (v *Variables) Problems(outer func(name string) (Value, bool)) []string {
 	if v == nil {
 		return nil
@@ -544,11 +545,8 @@ func (v *Variables) Problems(outer func(name string) (Value, bool)) []string {
 			out = append(out, fmt.Sprintf("--%s (line %d): %s", name, v.defs[name].line, msg))
 		}
 	}
-	sets := v.ModeSets()
-	byMode := map[string]Resolved{}
-	for _, set := range sets {
+	for _, set := range v.ModeSets() {
 		r := v.Resolve(set, outer)
-		byMode[strings.Join(set, " ")] = r
 		for _, name := range v.Names {
 			if msg, ok := r.Problems[name]; ok {
 				if !strings.HasPrefix(msg, needsMsg) {
@@ -561,20 +559,6 @@ func (v *Variables) Problems(outer func(name string) (Value, bool)) []string {
 				tell(name, fmt.Sprintf("is %s in %s but %s in another mode; keep a variable one kind", kindName(val.Kind), strings.Join(set, " "), kindName(k)))
 			}
 			kinds[name] = val.Kind
-		}
-	}
-	for key, r := range byMode {
-		set := strings.Fields(key)
-		if set[0] != "light" {
-			continue
-		}
-		dark := byMode[strings.Join(append([]string{"dark"}, set[1:]...), " ")]
-		for _, name := range v.Names {
-			l, lok := r.Values[name]
-			d, dok := dark.Values[name]
-			if lok && dok && l.Kind != ColorValue && l != d {
-				tell(name, "only colors change between light and dark; give other values the same in both")
-			}
 		}
 	}
 	slices.Sort(out)

@@ -159,15 +159,16 @@ type exprParser struct {
 }
 
 // evalExpr works a value out: a color, a length, a number, an
-// expression of them, or else, when it is plain words without
-// functions, the words.
+// expression of them, a CSS box-shadow using rgb/rgba/hsl/hsla colors,
+// or else, when it is plain words without functions, the words.
 func evalExpr(s string, env *exprEnv) (Value, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return Value{}, errors.New("no value")
 	}
-	toks, err := lexExpr(s)
-	if err == nil {
+	toks, lexErr := lexExpr(s)
+	err := lexErr
+	if lexErr == nil {
 		p := &exprParser{toks: toks, env: env}
 		var v Value
 		v, err = p.sum()
@@ -177,11 +178,109 @@ func evalExpr(s string, env *exprEnv) (Value, error) {
 		if err == nil {
 			return v, nil
 		}
+		if isShadowExpr(toks, env) {
+			return Value{Kind: StringValue, Str: s}, nil
+		}
 	}
 	if !strings.ContainsAny(s, "()") && !looksLikeColor(s) {
 		return Value{Kind: StringValue, Str: s}, nil
 	}
 	return Value{}, err
+}
+
+// isShadowExpr reports whether toks forms one or more comma-separated CSS
+// shadow layers containing at least one valid rgb/rgba/hsl/hsla color call.
+func isShadowExpr(toks []exprToken, env *exprEnv) bool {
+	if len(toks) == 0 {
+		return false
+	}
+	safeEnv := env
+	if safeEnv == nil || safeEnv.lookup == nil {
+		safeEnv = &exprEnv{lookup: func(name string) (Value, error) {
+			return Value{}, fmt.Errorf("there is no variable --%s", name)
+		}}
+	}
+	readShadowColor := func(i int) (next int, isFunc bool, ok bool) {
+		if i >= len(toks) {
+			return 0, false, false
+		}
+		t := toks[i]
+		switch t.kind {
+		case 'f':
+			switch t.text {
+			case "rgb", "rgba", "hsl", "hsla":
+				if i+1 < len(toks) && toks[i+1].kind == 'w' && toks[i+1].text == "from" {
+					return 0, false, false
+				}
+				sp := &exprParser{toks: toks, i: i + 1, env: safeEnv}
+				if _, err := sp.colorFunc(strings.TrimSuffix(t.text, "a")); err != nil {
+					return 0, false, false
+				}
+				return sp.i, true, true
+			}
+		case '#':
+			if _, ok := hexColor(t.text); ok {
+				return i + 1, false, true
+			}
+		case 'w':
+			if _, ok := namedColor(t.text); ok {
+				return i + 1, false, true
+			}
+		}
+		return 0, false, false
+	}
+	isShadowLen := func(t exprToken) bool {
+		if t.kind != 'n' {
+			return false
+		}
+		switch t.unit {
+		case "px", "rem", "em", "pt":
+			return true
+		case "":
+			return t.num == 0
+		}
+		return false
+	}
+
+	i := 0
+	sawColorFunc := false
+	for {
+		if i >= len(toks) {
+			return false
+		}
+		if toks[i].kind == 'w' && toks[i].text == "inset" {
+			i++
+		}
+		sawColor := false
+		if next, isFunc, ok := readShadowColor(i); ok {
+			i = next
+			sawColor = true
+			sawColorFunc = sawColorFunc || isFunc
+		}
+		lenCount := 0
+		for i < len(toks) && isShadowLen(toks[i]) {
+			lenCount++
+			i++
+		}
+		if lenCount < 2 || lenCount > 4 {
+			return false
+		}
+		if !sawColor {
+			next, isFunc, ok := readShadowColor(i)
+			if !ok {
+				return false
+			}
+			i = next
+			sawColorFunc = sawColorFunc || isFunc
+		}
+		if i == len(toks) {
+			return sawColorFunc
+		}
+		if toks[i].kind != ',' {
+			return false
+		}
+		i++
+	}
 }
 
 // looksLikeColor says s is one word that reads as a color of Tailwind's
