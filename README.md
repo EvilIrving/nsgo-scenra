@@ -130,6 +130,10 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) for the design and [AGENTS.md](AGENTS.md
 
 See [GitHub Releases](https://github.com/nsgo-dev/nsgo-scenra/releases) for changes.
 
+## Sponsors
+
+<a href="https://blacksmith.sh"><img src=".github/sponsors/blacksmith-powered-wob.png" alt="CI powered by Blacksmith" width="300"></a>
+
 ## License
 
 Scenra is released under the [MIT License](LICENSE). Contributions are accepted under the same license.

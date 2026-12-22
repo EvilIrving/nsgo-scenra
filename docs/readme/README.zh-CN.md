@@ -130,6 +130,10 @@ go tool nsgo test           # tests, headless against a scripted agent
 
 变更记录见 [GitHub Releases](https://github.com/nsgo-dev/nsgo-scenra/releases)。
 
+## 赞助
+
+<a href="https://blacksmith.sh"><img src="../../.github/sponsors/blacksmith-powered-wob.png" alt="CI powered by Blacksmith" width="300"></a>
+
 ## 许可证
 
 Scenra 以 [MIT 许可证](../../LICENSE) 发布。贡献内容按同一许可证接受。
