@@ -91,6 +91,13 @@ func (s Still) Render(cx *core.Scope) core.Node {
 		registerFonts(cx, pics)
 		initial = project{parts, pics, docs, true}
 	}
+	if reads && !s.wait {
+		t, root := disk, s.Project
+		if s.Files != nil {
+			t, root = tree{files: s.Files}, path.Clean(filepath.ToSlash(root))
+		}
+		initial.pics = seedVariables(t, root)
+	}
 	read := core.NewSignalFunc(cx, initial, func(a, b project) bool {
 		return a.read == b.read && sameComponents(a.parts, b.parts) && sameAssets(a.pics, b.pics) && sameDesigns(a.docs, b.docs)
 	})

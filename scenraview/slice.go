@@ -15,7 +15,7 @@ import (
 )
 
 // decodeImageSize reads the intrinsic pixel dimensions of a PNG, JPEG,
-// GIF or WebP image from its header bytes. It returns (0, 0) when the
+// GIF, WebP or SVG image from its header bytes. It returns (0, 0) when the
 // format is unrecognized or truncated.
 func decodeImageSize(data []byte) (int, int) {
 	if len(data) == 0 {
@@ -24,7 +24,10 @@ func decodeImageSize(data []byte) (int, int) {
 	if cfg, _, err := image.DecodeConfig(bytes.NewReader(data)); err == nil && cfg.Width > 0 && cfg.Height > 0 {
 		return cfg.Width, cfg.Height
 	}
-	return decodeWebPSize(data)
+	if w, h := decodeWebPSize(data); w > 0 && h > 0 {
+		return w, h
+	}
+	return decodeSVGSize(data)
 }
 
 // decodeWebPSize parses the width and height from a RIFF/WEBP header

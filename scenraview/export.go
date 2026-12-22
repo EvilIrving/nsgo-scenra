@@ -380,14 +380,12 @@ func (e *Editor) renderFlowPNG(f flowfile.File, flowIndex int, done func(data []
 	}
 	var total core.Size
 	if flowIndex >= 0 && flowIndex < len(e.charts) {
-		total = e.charts[flowIndex].Size()
-	} else {
-		_, total = flowLayout(f, func(i int) core.Size {
-			if i < len(e.charts) {
-				return e.charts[i].Size()
-			}
-			return core.Size{}
-		})
+		if rs := routedFlowStateFor(e.chart(flowIndex)); rs != nil {
+			total = rs.Size()
+		}
+	}
+	if total.Width <= 0 || total.Height <= 0 {
+		total = flowBoardRoutedSize(f, flowIndex)
 	}
 	if total.Width <= 0 || total.Height <= 0 {
 		total = core.Size{Width: 800, Height: 600}
